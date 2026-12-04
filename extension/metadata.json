@@ -1,0 +1,12 @@
+{
+  "uuid": "pisca-pisca@rkosmel.github.io",
+  "name": "Pisca-Pisca",
+  "description": "Christmas string lights for the top bar and the Ubuntu Dock, with an optional 3D tree on the desktop. Minimal, click-through and gentle on the battery.\n\nLuzinhas de Natal na barra superior e na dock, com uma árvore 3D opcional na área de trabalho.",
+  "shell-version": [
+    "50"
+  ],
+  "url": "https://github.com/rkosmel/pisca-pisca",
+  "settings-schema": "org.gnome.shell.extensions.pisca-pisca",
+  "gettext-domain": "pisca-pisca",
+  "version-name": "0.1.0"
+}

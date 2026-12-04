@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Preferences window.
+
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+
+import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+function switchRow(settings, key, title, subtitle) {
+    const row = new Adw.SwitchRow({title, subtitle});
+    settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+function spinRow(settings, key, title, min, max, step) {
+    const row = Adw.SpinRow.new_with_range(min, max, step);
+    row.set({title, digits: 2});
+    settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+function comboRow(settings, key, title, options) {
+    const row = new Adw.ComboRow({title, model: Gtk.StringList.new(options.map(([, label]) => label))});
+    const sync = () => {
+        const i = options.findIndex(([value]) => value === settings.get_string(key));
+        row.selected = Math.max(0, i);
+    };
+    sync();
+    const id = settings.connect(`changed::${key}`, sync);
+    row.connect('destroy', () => settings.disconnect(id));
+    row.connect('notify::selected', () => {
+        const value = options[row.selected]?.[0];
+        if (value && value !== settings.get_string(key))
+            settings.set_string(key, value);
+    });
+    return row;
+}
+
+export default class PiscaPiscaPreferences extends ExtensionPreferences {
+    fillPreferencesWindow(window) {
+        const settings = this.getSettings();
+        window._settings = settings;
+
+        const page = new Adw.PreferencesPage({title: 'Pisca-Pisca', icon_name: 'starred-symbolic'});
+
+        const where = new Adw.PreferencesGroup({title: _('Where')});
+        where.add(switchRow(settings, 'top-bar', _('Top bar'), _('A string of lights hanging under the top bar')));
+        page.add(where);
+
+        const look = new Adw.PreferencesGroup({title: _('Lights')});
+        look.add(comboRow(settings, 'mode', _('Effect'), [
+            ['slow-glow', _('Alternating')],
+            ['waves', _('Waves')],
+            ['chase', _('Chase')],
+            ['twinkle', _('Twinkle')],
+            ['combination', _('Combination')],
+            ['steady', _('Steady')],
+        ]));
+        look.add(comboRow(settings, 'palette', _('Colors'), [
+            ['classic', _('Classic')],
+            ['warm', _('Warm white')],
+            ['ice', _('Ice')],
+            ['party', _('Party')],
+        ]));
+        look.add(spinRow(settings, 'speed', _('Speed'), 0.25, 3, 0.25));
+        look.add(spinRow(settings, 'brightness', _('Brightness'), 0.2, 1, 0.05));
+        look.add(spinRow(settings, 'bulb-size', _('Bulb size'), 0.75, 1.5, 0.05));
+        page.add(look);
+
+        const power = new Adw.PreferencesGroup({title: _('Battery')});
+        power.add(switchRow(settings, 'pause-on-battery', _('Pause on battery'),
+            _('Keep the lights on, but stop blinking while unplugged')));
+        page.add(power);
+
+        window.add(page);
+    }
+}

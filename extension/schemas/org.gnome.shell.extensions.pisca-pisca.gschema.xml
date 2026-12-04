@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="pisca-pisca">
+  <enum id="org.gnome.shell.extensions.pisca-pisca.Mode">
+    <value nick="steady" value="0"/>
+    <value nick="slow-glow" value="1"/>
+    <value nick="waves" value="2"/>
+    <value nick="chase" value="3"/>
+    <value nick="twinkle" value="4"/>
+    <value nick="combination" value="5"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.pisca-pisca.Palette">
+    <value nick="classic" value="0"/>
+    <value nick="warm" value="1"/>
+    <value nick="ice" value="2"/>
+    <value nick="party" value="3"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.pisca-pisca" path="/org/gnome/shell/extensions/pisca-pisca/">
+    <key name="top-bar" type="b">
+      <default>true</default>
+      <summary>Lights on the top bar</summary>
+      <description>Hang a string of lights under the top bar.</description>
+    </key>
+    <key name="dock" type="b">
+      <default>true</default>
+      <summary>Lights on the dock</summary>
+      <description>Hang a string of lights along the Ubuntu Dock.</description>
+    </key>
+    <key name="tree" type="b">
+      <default>false</default>
+      <summary>Christmas tree on the desktop</summary>
+      <description>Show a small 3D Christmas tree behind all windows.</description>
+    </key>
+    <key name="mode" enum="org.gnome.shell.extensions.pisca-pisca.Mode">
+      <default>'slow-glow'</default>
+      <summary>Light effect</summary>
+      <description>How the lights blink, like the functions of a real Christmas light controller.</description>
+    </key>
+    <key name="palette" enum="org.gnome.shell.extensions.pisca-pisca.Palette">
+      <default>'classic'</default>
+      <summary>Bulb colors</summary>
+    </key>
+    <key name="speed" type="d">
+      <range min="0.25" max="3.0"/>
+      <default>1.0</default>
+      <summary>Animation speed</summary>
+    </key>
+    <key name="brightness" type="d">
+      <range min="0.2" max="1.0"/>
+      <default>0.9</default>
+      <summary>Brightness of the lit bulbs</summary>
+    </key>
+    <key name="bulb-size" type="d">
+      <range min="0.75" max="1.5"/>
+      <default>1.0</default>
+      <summary>Bulb size</summary>
+    </key>
+    <key name="pause-on-battery" type="b">
+      <default>false</default>
+      <summary>Pause the animation on battery</summary>
+      <description>Keep the lights on, but stop blinking while the computer is unplugged.</description>
+    </key>
+  </schema>
+</schemalist>

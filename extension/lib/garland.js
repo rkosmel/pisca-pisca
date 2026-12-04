@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// A string of lights: one wire with bulbs along it.
+//
+// Drawing is paid once. The wire, the sockets and the unlit glass go into a
+// single texture. The lit glass and halos go on top, in one layer per
+// "channel" (bulbs that always shine together). Animating only changes the
+// layers' opacity, which the compositor blends on the GPU without redrawing
+// anything.
+
+import Cairo from 'cairo';
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
+
+import * as Bulb from './bulb.js';
+import {hexToRgb} from './palette.js';
+
+/**
+ * Seeded random numbers (mulberry32), so a garland is hung the same way every time.
+ *
+ * @param {number} seed - any integer
+ * @returns {function(): number} values in [0, 1)
+ */
+export function seededRandom(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+const lerp = (a, b, t) => ({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t});
+
+/**
+ * A slack wire between two hooks, as a cubic Bézier (an exact parabola).
+ *
+ * @param {{x: number, y: number}} p0 - first hook
+ * @param {{x: number, y: number}} p1 - second hook
+ * @param {number} sag - how far the middle of the wire droops
+ * @param {{x: number, y: number}} towards - direction of the droop
+ * @returns {object[]} [p0, c1, c2, p1]
+ */
+export function sagSegment(p0, p1, sag, towards = {x: 0, y: 1}) {
+    const q = {
+        x: (p0.x + p1.x) / 2 + towards.x * 2 * sag,
+        y: (p0.y + p1.y) / 2 + towards.y * 2 * sag,
+    };
+    return [p0, lerp(p0, q, 2 / 3), lerp(p1, q, 2 / 3), p1];
+}
+
+function cubicAt([p0, c1, c2, p1], t) {
+    const u = 1 - t;
+    const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+    return {
+        x: a * p0.x + b * c1.x + c * c2.x + d * p1.x,
+        y: a * p0.y + b * c1.y + c * c2.y + d * p1.y,
+    };
+}
+
+/** The wire as a polyline with arc lengths, to space the bulbs evenly. */
+function flatten(segments, steps = 32) {
+    const pts = [];
+    let len = 0;
+    let prev = null;
+    for (const seg of segments) {
+        for (let i = prev ? 1 : 0; i <= steps; i++) {
+            const p = cubicAt(seg, i / steps);
+            if (prev)
+                len += Math.hypot(p.x - prev.x, p.y - prev.y);
+            pts.push({x: p.x, y: p.y, len});
+            prev = p;
+        }
+    }
+    return {pts, total: len};
+}
+
+function sampleAt({pts}, at) {
+    let lo = 0;
+    let hi = pts.length - 1;
+    while (hi - lo > 1) {
+        const m = (lo + hi) >> 1;
+        if (pts[m].len <= at)
+            lo = m;
+        else
+            hi = m;
+    }
+    const a = pts[lo];
+    const b = pts[hi];
+    const t = (at - a.len) / ((b.len - a.len) || 1);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const d = Math.hypot(dx, dy) || 1;
+    return {x: a.x + dx * t, y: a.y + dy * t, tx: dx / d, ty: dy / d};
+}
+
+export class Garland {
+    /**
+     * @param {object} p - parameters
+     * @param {number} p.width - actor width
+     * @param {number} p.height - actor height
+     * @param {object[][]} p.segments - cubic segments of the wire, in actor coordinates
+     * @param {number} p.scale - pixels per unit
+     * @param {number} p.spacing - distance between bulbs along the wire
+     * @param {number} p.offset - where the first bulb goes along the wire
+     * @param {string[]} p.colors - bulb colors, used in order
+     * @param {{x: number, y: number}} p.outward - side of the wire the bulbs hang to
+     * @param {number} [p.droop] - 0..1, how much the bulbs lean towards the floor
+     * @param {function(): number} p.random - seeded random numbers
+     */
+    constructor({width, height, segments, scale, spacing, offset, colors, outward, droop = 0, random}) {
+        this._scale = scale;
+        this._segments = segments;
+        this._poly = flatten(segments);
+        this._width = width;
+        this._height = height;
+        this._bulbs = [];
+        this._layers = [];
+        this.onVisibilityChanged = null;
+
+        this.actor = new Clutter.Actor({width, height, reactive: false});
+        this._base = new St.DrawingArea({width, height, reactive: false});
+        this._base.connect('repaint', area => this._paintBase(area));
+        this.actor.add_child(this._base);
+
+        const rgbs = colors.map(hexToRgb);
+        let index = 0;
+        for (let at = offset; at <= this._poly.total - spacing * 0.3; at += spacing) {
+            const p = sampleAt(this._poly, at);
+            let nx = -p.ty;
+            let ny = p.tx;
+            if (nx * outward.x + ny * outward.y < 0) {
+                nx = -nx;
+                ny = -ny;
+            }
+            nx -= nx * droop;
+            ny += (1 - ny) * droop;
+            this._bulbs.push({
+                index,
+                x: p.x,
+                y: p.y,
+                // Rotation that turns "pointing down" into (nx, ny), plus the
+                // few degrees of mess of lights hung by hand.
+                angle: Math.atan2(-nx, ny) + (random() - 0.5) * 0.34,
+                rgb: rgbs[index % rgbs.length],
+                seed: random(),
+            });
+            index++;
+        }
+
+        this.actor.connect('notify::mapped', () => this.onVisibilityChanged?.());
+    }
+
+    /** @returns {boolean} whether the garland is on screen */
+    get visible() {
+        return this.actor.mapped;
+    }
+
+    /**
+     * Puts the bulbs that always shine together on one layer each, so an
+     * effect moves a handful of textures instead of one per bulb (2 layers
+     * for the alternating effect, instead of 70-odd).
+     *
+     * @param {number} count - number of channels
+     * @param {function(object): number} channelOf - channel of a bulb (index, seed)
+     */
+    setChannels(count, channelOf) {
+        for (const layer of this._layers)
+            layer.actor.destroy();
+        this._layers = [];
+
+        const groups = Array.from({length: count}, () => []);
+        for (const bulb of this._bulbs)
+            groups[channelOf(bulb) % count].push(bulb);
+        for (const bulbs of groups) {
+            const actor = new St.DrawingArea({
+                width: this._width,
+                height: this._height,
+                opacity: 0,
+                reactive: false,
+            });
+            // A single texture has nothing overlapping to blend, so it can
+            // fade without being copied offscreen first.
+            actor.set_offscreen_redirect(0);
+            actor.connect('repaint', area => this._paintGlows(area, bulbs));
+            this.actor.add_child(actor);
+            this._layers.push({actor, opacity: -1});
+        }
+    }
+
+    /**
+     * Sets how lit each channel is.
+     *
+     * @param {number[]} levels - 0 (off) to 1 (fully lit), one per channel
+     */
+    applyLevels(levels) {
+        this._layers.forEach((layer, c) => {
+            let o = Math.round(255 * (levels[c] ?? 0));
+            o = o < 0 ? 0 : o > 255 ? 255 : o;
+            if (o !== layer.opacity) {
+                layer.opacity = o;
+                layer.actor.opacity = o;
+            }
+        });
+    }
+
+    destroy() {
+        this.onVisibilityChanged = null;
+        this.actor.destroy();
+        this._layers = [];
+        this._bulbs = [];
+    }
+
+    _paintGlows(area, bulbs) {
+        const cr = area.get_context();
+        const s = this._scale;
+        for (const bulb of bulbs) {
+            cr.save();
+            cr.translate(bulb.x, bulb.y);
+            cr.rotate(bulb.angle);
+            Bulb.drawLitBulb(cr, s, bulb.rgb);
+            cr.restore();
+        }
+        cr.$dispose();
+    }
+
+    _tracePath(cr, dx, dy) {
+        const segs = this._segments;
+        cr.newPath();
+        cr.moveTo(segs[0][0].x + dx, segs[0][0].y + dy);
+        for (const [, c1, c2, p1] of segs)
+            cr.curveTo(c1.x + dx, c1.y + dy, c2.x + dx, c2.y + dy, p1.x + dx, p1.y + dy);
+    }
+
+    _paintBase(area) {
+        const cr = area.get_context();
+        const s = this._scale;
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        cr.setLineJoin(Cairo.LineJoin.ROUND);
+
+        // Soft shadow under the wire.
+        this._tracePath(cr, 0, 1.3 * s);
+        cr.setSourceRGBA(0, 0, 0, 0.32);
+        cr.setLineWidth(2.8 * s);
+        cr.stroke();
+
+        // The wire: dark green, with marks of two strands twisted together.
+        this._tracePath(cr, 0, 0);
+        cr.setSourceRGBA(0.07, 0.19, 0.09, 1);
+        cr.setLineWidth(1.9 * s);
+        cr.stroke();
+        cr.setLineWidth(0.7 * s);
+        cr.setSourceRGBA(0.34, 0.60, 0.38, 0.5);
+        for (let at = 0; at < this._poly.total; at += 3.4 * s) {
+            const p = sampleAt(this._poly, at);
+            const ox = (p.tx - p.ty) * 0.8 * s;
+            const oy = (p.ty + p.tx) * 0.8 * s;
+            cr.moveTo(p.x - ox, p.y - oy);
+            cr.lineTo(p.x + ox, p.y + oy);
+        }
+        cr.stroke();
+
+        // Sockets and unlit glass. The lit sprites go on top of these.
+        for (const bulb of this._bulbs) {
+            cr.save();
+            cr.translate(bulb.x, bulb.y);
+            cr.rotate(bulb.angle);
+            Bulb.drawShadow(cr, s);
+            Bulb.drawSocket(cr, s);
+            Bulb.drawUnlitGlass(cr, s, bulb.rgb);
+            cr.restore();
+        }
+        cr.$dispose();
+    }
+}
