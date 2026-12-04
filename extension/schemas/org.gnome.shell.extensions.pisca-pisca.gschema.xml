@@ -14,6 +14,12 @@
     <value nick="warm" value="1"/>
     <value nick="ice" value="2"/>
     <value nick="party" value="3"/>
+    <value nick="gold" value="4"/>
+  </enum>
+
+  <enum id="org.gnome.shell.extensions.pisca-pisca.DockStyle">
+    <value nick="wrapped" value="0"/>
+    <value nick="edge" value="1"/>
   </enum>
 
   <schema id="org.gnome.shell.extensions.pisca-pisca" path="/org/gnome/shell/extensions/pisca-pisca/">
@@ -71,6 +77,26 @@
       <default>1.0</default>
       <summary>Wire curve</summary>
       <description>How much the wire droops between the hooks: 0 is pulled tight.</description>
+    </key>
+    <key name="dock-style" enum="org.gnome.shell.extensions.pisca-pisca.DockStyle">
+      <default>'wrapped'</default>
+      <summary>How the string goes on the dock</summary>
+      <description>Wrapped around the dock between the icons, or hanging along its edge.</description>
+    </key>
+    <key name="midnight-show" type="b">
+      <default>true</default>
+      <summary>Midnight countdown</summary>
+      <description>On Christmas Eve and New Year's Eve: ten seconds of countdown along the string, then a minute of celebration (gold on New Year's Eve).</description>
+    </key>
+    <key name="notification-blink" type="b">
+      <default>true</default>
+      <summary>Blink for notifications</summary>
+      <description>Two quick blinks when a notification pops up. Not in Do Not Disturb.</description>
+    </key>
+    <key name="preview" type="s">
+      <default>''</default>
+      <summary>Show an effect once</summary>
+      <description>Set by the preferences window ('midnight' or 'notification'); the extension plays it and clears the key.</description>
     </key>
     <key name="pause-on-battery" type="b">
       <default>false</default>

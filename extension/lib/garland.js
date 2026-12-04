@@ -123,24 +123,54 @@ function sampleAt({pts}, at) {
     return {x: a.x + dx * t, y: a.y + dy * t, tx: dx / d, ty: dy / d};
 }
 
+/**
+ * Where the bulbs go along a piece of wire.
+ *
+ * @param {number} length - length of the piece
+ * @param {number} spacing - distance between bulbs (Infinity: none)
+ * @param {number} offset - where the first one goes
+ * @param {boolean} centered - centered on the piece instead
+ * @returns {number[]} distances along the piece
+ */
+function bulbStops(length, spacing, offset, centered) {
+    const stops = [];
+    if (!Number.isFinite(spacing) || spacing <= 0)
+        return stops;
+    if (centered) {
+        const n = Math.floor(length / spacing);
+        const first = (length - (n - 1) * spacing) / 2;
+        for (let i = 0; i < n; i++)
+            stops.push(first + i * spacing);
+    } else {
+        for (let at = offset; at <= length - spacing * 0.3; at += spacing)
+            stops.push(at);
+    }
+    return stops;
+}
+
 export class Garland {
     /**
      * @param {object} p - parameters
      * @param {number} p.width - actor width
      * @param {number} p.height - actor height
-     * @param {object[][]} p.segments - cubic segments of the wire, in actor coordinates
+     * @param {object[][]} [p.segments] - cubic segments of the wire, in actor coordinates
+     * @param {object[][][]} [p.runs] - or several pieces of wire, each a list of segments
      * @param {number} p.scale - pixels per unit
-     * @param {number} p.spacing - distance between bulbs along the wire
-     * @param {number} p.offset - where the first bulb goes along the wire
+     * @param {number} p.spacing - distance between bulbs along the wire (Infinity: a bare wire)
+     * @param {number} [p.offset] - where the first bulb goes along each piece
+     * @param {boolean} [p.centered] - center the bulbs on each piece instead
      * @param {string[]} p.colors - bulb colors, used in order
      * @param {{x: number, y: number}} p.outward - side of the wire the bulbs hang to
      * @param {number} [p.droop] - 0..1, how much the bulbs lean towards the floor
      * @param {function(): number} p.random - seeded random numbers
      */
-    constructor({width, height, segments, scale, spacing, offset, colors, outward, droop = 0, random}) {
+    constructor({
+        width, height, segments, runs = [segments], scale, spacing, offset = 0, centered = false,
+        colors, outward, droop = 0, random,
+    }) {
         this._scale = scale;
-        this._segments = segments;
-        this._poly = flatten(segments);
+        this._runs = runs.filter(run => run?.length > 0);
+        this._polys = this._runs.map(run => flatten(run));
         this._width = width;
         this._height = height;
         this._bulbs = [];
@@ -153,31 +183,46 @@ export class Garland {
         this.actor.add_child(this._base);
 
         const rgbs = colors.map(hexToRgb);
+        const total = this._polys.reduce((sum, poly) => sum + poly.total, 0) || 1;
         let index = 0;
-        for (let at = offset; at <= this._poly.total - spacing * 0.3; at += spacing) {
-            const p = sampleAt(this._poly, at);
-            let nx = -p.ty;
-            let ny = p.tx;
-            if (nx * outward.x + ny * outward.y < 0) {
-                nx = -nx;
-                ny = -ny;
+        let before = 0;
+        for (const poly of this._polys) {
+            for (const at of bulbStops(poly.total, spacing, offset, centered)) {
+                this._addBulb(sampleAt(poly, at), index, (before + at) / total, {rgbs, outward, droop, random});
+                index++;
             }
-            nx -= nx * droop;
-            ny += (1 - ny) * droop;
-            this._bulbs.push({
-                index,
-                x: p.x,
-                y: p.y,
-                // Rotation that turns "pointing down" into (nx, ny), plus the
-                // few degrees of mess of lights hung by hand.
-                angle: Math.atan2(-nx, ny) + (random() - 0.5) * 0.34,
-                rgb: rgbs[index % rgbs.length],
-                seed: random(),
-            });
-            index++;
+            before += poly.total;
         }
 
         this.actor.connect('notify::mapped', () => this.onVisibilityChanged?.());
+    }
+
+    /**
+     * @param {object} p - point on the wire, with its direction
+     * @param {number} index - bulb number along the whole string
+     * @param {number} pos - 0..1, how far along the whole string
+     * @param {object} look - colors, outward, droop, random
+     */
+    _addBulb(p, index, pos, {rgbs, outward, droop, random}) {
+        let nx = -p.ty;
+        let ny = p.tx;
+        if (nx * outward.x + ny * outward.y < 0) {
+            nx = -nx;
+            ny = -ny;
+        }
+        nx -= nx * droop;
+        ny += (1 - ny) * droop;
+        this._bulbs.push({
+            index,
+            pos,
+            x: p.x,
+            y: p.y,
+            // Rotation that turns "pointing down" into (nx, ny), plus the
+            // few degrees of mess of lights hung by hand.
+            angle: Math.atan2(-nx, ny) + (random() - 0.5) * 0.34,
+            rgb: rgbs[index % rgbs.length],
+            seed: random(),
+        });
     }
 
     /** @returns {boolean} whether the garland is on screen */
@@ -254,11 +299,12 @@ export class Garland {
     }
 
     _tracePath(cr, dx, dy) {
-        const segs = this._segments;
         cr.newPath();
-        cr.moveTo(segs[0][0].x + dx, segs[0][0].y + dy);
-        for (const [, c1, c2, p1] of segs)
-            cr.curveTo(c1.x + dx, c1.y + dy, c2.x + dx, c2.y + dy, p1.x + dx, p1.y + dy);
+        for (const run of this._runs) {
+            cr.moveTo(run[0][0].x + dx, run[0][0].y + dy);
+            for (const [, c1, c2, p1] of run)
+                cr.curveTo(c1.x + dx, c1.y + dy, c2.x + dx, c2.y + dy, p1.x + dx, p1.y + dy);
+        }
     }
 
     _paintBase(area) {
@@ -280,12 +326,14 @@ export class Garland {
         cr.stroke();
         cr.setLineWidth(0.7 * s);
         cr.setSourceRGBA(0.34, 0.60, 0.38, 0.5);
-        for (let at = 0; at < this._poly.total; at += 3.4 * s) {
-            const p = sampleAt(this._poly, at);
-            const ox = (p.tx - p.ty) * 0.8 * s;
-            const oy = (p.ty + p.tx) * 0.8 * s;
-            cr.moveTo(p.x - ox, p.y - oy);
-            cr.lineTo(p.x + ox, p.y + oy);
+        for (const poly of this._polys) {
+            for (let at = 0; at < poly.total; at += 3.4 * s) {
+                const p = sampleAt(poly, at);
+                const ox = (p.tx - p.ty) * 0.8 * s;
+                const oy = (p.ty + p.tx) * 0.8 * s;
+                cr.moveTo(p.x - ox, p.y - oy);
+                cr.lineTo(p.x + ox, p.y + oy);
+            }
         }
         cr.stroke();
 

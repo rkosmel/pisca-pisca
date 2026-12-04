@@ -28,6 +28,19 @@ prepare_env() {
     printf 'user-db:%s\n' "$db" > "$state/dconf-profile"
     glib-compile-schemas "$ROOT/extension/schemas"
 
+    # Translations, compiled the way the release zip will carry them.
+    local po lang
+    if command -v msgfmt >/dev/null; then
+        for po in "$ROOT"/po/*.po; do
+            [ -e "$po" ] || continue
+            lang="$(basename "$po" .po)"
+            mkdir -p "$ROOT/extension/locale/$lang/LC_MESSAGES"
+            msgfmt -o "$ROOT/extension/locale/$lang/LC_MESSAGES/pisca-pisca.mo" "$po"
+        done
+    else
+        echo "aviso: sem msgfmt (sudo apt install gettext), os textos ficam em inglês" >&2
+    fi
+
     # Services that would reach outside the test session are masked: a
     # second file indexer (it would crawl your home again, on the same
     # database as the real one), the keyring, and the document portal (a FUSE
@@ -44,8 +57,8 @@ prepare_env() {
     local enabled
     enabled="[$(printf "'%s', " "$@" | sed 's/, $//')]"
 
-    # Look like your desktop (wallpaper, accent, dock size), read from your
-    # real settings. Writing goes only to the test database.
+    # Look like your desktop (wallpaper, accent, your dock and its apps),
+    # read from your real settings. Writing goes only to the test database.
     local -a kv=(
         "org.gnome.shell enabled-extensions $enabled"
         "org.gnome.shell welcome-dialog-last-shown-version '999'"
@@ -57,8 +70,12 @@ prepare_env() {
         "org.gnome.desktop.background picture-uri $(gsettings get org.gnome.desktop.background picture-uri)"
         "org.gnome.desktop.background picture-uri-dark $(gsettings get org.gnome.desktop.background picture-uri-dark)"
         "org.gnome.desktop.background picture-options $(gsettings get org.gnome.desktop.background picture-options)"
-        "org.gnome.shell.extensions.dash-to-dock dash-max-icon-size $(gsettings get org.gnome.shell.extensions.dash-to-dock dash-max-icon-size)"
+        "org.gnome.shell favorite-apps $(gsettings get org.gnome.shell favorite-apps)"
     )
+    local dock
+    for dock in dash-max-icon-size dock-position extend-height dock-fixed show-apps-at-top; do
+        kv+=("org.gnome.shell.extensions.dash-to-dock $dock $(gsettings get org.gnome.shell.extensions.dash-to-dock "$dock")")
+    done
     local line schema key value
     for line in "${kv[@]}"; do
         read -r schema key value <<<"$line"

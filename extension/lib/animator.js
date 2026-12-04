@@ -7,6 +7,9 @@
 // not one per bulb. The clock ticks 15 to 20 times per second, enough for
 // slow fades, and stops completely when nothing needs to move (steady mode,
 // paused, or no garland on screen), so the compositor can stay idle.
+//
+// On top of the effect it can play a show (the midnight countdown) and a
+// quick double blink for a notification.
 
 import GLib from 'gi://GLib';
 
@@ -19,6 +22,9 @@ const COMBINATION_FADE = 1.5; // seconds to blend through "all lit"
 // their own, and twinkle gets the "every 8th bulb" circuits of a real
 // controller box.
 const SHARED_LAYOUT = {channels: 8, channelOf: bulb => bulb.index % 8};
+const BLEND = 1.5; // seconds to settle back into the effect after a show
+const PING = 1.1; // seconds of the double blink for a notification
+const EXTRA_FRAME_MS = 50; // the pace of a blink or a blend over a steady string
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = x => {
@@ -93,7 +99,53 @@ export const EFFECTS = {
             return 0.12 + 0.88 * smooth((n - 0.22) / 0.5);
         },
     },
+
+    // Not in the menus: the midnight show, on a clock of real seconds.
+
+    // The last ten seconds: the string fills up, one tenth per second.
+    'countdown': {
+        channels: 10,
+        frameMs: 50,
+        channelOf: bulb => Math.min(9, Math.floor(bulb.pos * 10)),
+        level: (c, t) => 0.05 + 0.95 * smooth((t - c) / 0.25),
+    },
+    // Midnight: a beat of darkness, five big blinks of the whole string
+    // (slower than three a second), then sparkles everywhere.
+    'celebrate': {
+        channels: 8,
+        frameMs: 50,
+        channelOf: bulb => Math.floor(bulb.seed * 8),
+        level: (c, t) => {
+            if (t < 0.25)
+                return 0.04;
+            if (t < 4.25)
+                return ((t - 0.25) * 1.25) % 1 < 0.55 ? 1 : 0.06;
+            const n = noise(c, t * 2.6 + c * 3.7);
+            return 0.1 + 0.9 * smooth((n - 0.3) / 0.35);
+        },
+    },
 };
+
+/** The midnight show: [effect, seconds] steps. */
+export const MIDNIGHT = [['countdown', 10], ['celebrate', 60]];
+
+/**
+ * A notification: two quick blinks of the whole string ("pisca-pisca"),
+ * then back into the effect.
+ *
+ * @param {number} v - level of the effect
+ * @param {number} dt - seconds since the notification
+ * @returns {number}
+ */
+function pingLevel(v, dt) {
+    if (dt < 0.18)
+        return 1;
+    if (dt < 0.42)
+        return 0.05;
+    if (dt < 0.6)
+        return 1;
+    return 1 + (v - 1) * smooth((dt - 0.6) / (PING - 0.6));
+}
 
 /**
  * In "combination", every effect fades into "all lit" before the next one
@@ -120,10 +172,13 @@ export class Animator {
         this._speed = 1;
         this._brightness = 0.9;
         this._paused = false;
-        this._time = 0;
+        this._time = 0; // the effect's clock: seconds, sped up
         this._lastTick = 0;
         this._timerId = 0;
         this._frameMs = 0;
+        this._show = null; // {steps, start} while a show plays
+        this._pingStart = -Infinity; // monotonic µs
+        this._blendStart = -Infinity; // monotonic µs, when a show ended
     }
 
     /**
@@ -144,6 +199,25 @@ export class Animator {
         if (this._paused === paused)
             return;
         this._paused = paused;
+        this._sync();
+    }
+
+    /**
+     * Plays a show once over the current effect.
+     *
+     * @param {Array[]} steps - [effect, seconds] pairs, like MIDNIGHT
+     * @param {number} [skip] - seconds already gone (to stay on the clock)
+     */
+    play(steps, skip = 0) {
+        this._show = {steps, start: GLib.get_monotonic_time() - skip * 1e6};
+        this._sync();
+    }
+
+    /** Two quick blinks, for a notification. Not while paused. */
+    ping() {
+        if (this._paused)
+            return;
+        this._pingStart = GLib.get_monotonic_time();
         this._sync();
     }
 
@@ -175,10 +249,44 @@ export class Animator {
         return this._timerId !== 0;
     }
 
-    _currentEffect() {
+    /**
+     * What plays right now.
+     *
+     * @param {number} now - monotonic time, µs
+     * @returns {{name: string, t: number, show: boolean}} the effect and its clock
+     */
+    _moment(now) {
+        if (this._show) {
+            let t = (now - this._show.start) / 1e6;
+            for (const [name, seconds] of this._show.steps) {
+                if (t < seconds)
+                    return {name, t, show: true};
+                t -= seconds;
+            }
+            this._show = null;
+            this._blendStart = now;
+        }
         if (this._mode !== 'combination')
-            return this._mode;
-        return COMBINATION[Math.floor(this._time / COMBINATION_STEP) % COMBINATION.length];
+            return {name: this._mode, t: this._time, show: false};
+        const name = COMBINATION[Math.floor(this._time / COMBINATION_STEP) % COMBINATION.length];
+        return {name, t: this._time, show: false};
+    }
+
+    /** Whether a blink or a settling blend is still going. */
+    _extra(now) {
+        return now - this._pingStart < PING * 1e6 || now - this._blendStart < BLEND * 1e6;
+    }
+
+    _shouldRun(now) {
+        if (this._paused || ![...this._garlands].some(garland => garland.visible))
+            return false;
+        const {show} = this._moment(now);
+        return show || this._mode !== 'steady' || this._extra(now);
+    }
+
+    _frameMsAt(now) {
+        // A steady string still needs a clock for a blink or a blend.
+        return EFFECTS[this._moment(now).name].frameMs || EXTRA_FRAME_MS;
     }
 
     _useLayout(layout) {
@@ -194,18 +302,9 @@ export class Animator {
             garland.applyLevels(levels);
     }
 
-    _shouldRun() {
-        if (this._paused || this._mode === 'steady')
-            return false;
-        for (const garland of this._garlands) {
-            if (garland.visible)
-                return true;
-        }
-        return false;
-    }
-
     _sync() {
-        if (!this._shouldRun()) {
+        const now = GLib.get_monotonic_time();
+        if (!this._shouldRun(now)) {
             this._stop();
             // Steady, paused or hidden: every bulb on, and no timer at all.
             if (this._mode === 'steady' || !this._layout)
@@ -214,19 +313,19 @@ export class Animator {
             return;
         }
 
-        // In "combination" the clock keeps the pace of the current effect.
-        const frameMs = EFFECTS[this._currentEffect()].frameMs;
+        // Each effect (and each step of a show) keeps its own pace.
+        const frameMs = this._frameMsAt(now);
         if (this._timerId && frameMs !== this._frameMs)
             this._stop();
         if (!this._timerId) {
             this._frameMs = frameMs;
-            this._lastTick = GLib.get_monotonic_time();
+            this._lastTick = now;
             this._timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, frameMs, () => {
                 this._tick();
                 return GLib.SOURCE_CONTINUE;
             });
         }
-        this._render();
+        this._render(now);
     }
 
     _stop() {
@@ -240,21 +339,30 @@ export class Animator {
         const now = GLib.get_monotonic_time();
         this._time += (now - this._lastTick) / 1e6 * this._speed;
         this._lastTick = now;
-        if (EFFECTS[this._currentEffect()].frameMs === this._frameMs)
-            this._render();
+        // Another pace (a new effect, or a show's next step), or nothing
+        // left to move: let _sync() sort out the clock.
+        if (!this._shouldRun(now) || this._frameMsAt(now) !== this._frameMs)
+            this._sync();
         else
-            this._sync(); // a new effect in "combination", with another pace
+            this._render(now);
     }
 
-    _render() {
-        const effect = EFFECTS[this._currentEffect()];
-        const combination = this._mode === 'combination';
+    _render(now) {
+        const moment = this._moment(now);
+        const effect = EFFECTS[moment.name];
+        const combination = !moment.show && this._mode === 'combination';
         this._useLayout(combination ? SHARED_LAYOUT : effect);
+        const ping = (now - this._pingStart) / 1e6;
+        const blend = (now - this._blendStart) / 1e6;
         const levels = [];
         for (let c = 0; c < this._layout.channels; c++) {
-            let v = effect.level(c % effect.channels, this._time);
+            let v = effect.level(c % effect.channels, moment.t);
             if (combination)
-                v = combinationFade(v, this._time);
+                v = combinationFade(v, moment.t);
+            if (blend < BLEND)
+                v = 1 + (v - 1) * smooth(blend / BLEND);
+            if (ping < PING)
+                v = pingLevel(v, ping);
             levels.push(v * this._brightness);
         }
         this._applyLevels(levels);

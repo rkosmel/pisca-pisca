@@ -20,6 +20,21 @@ function spinRow(settings, key, title, min, max, step, subtitle = '') {
     return row;
 }
 
+/** A switch, with a button to see the effect right away. */
+function tryRow(settings, key, preview, title, subtitle) {
+    const row = new Adw.ActionRow({title, subtitle});
+    const button = new Gtk.Button({label: _('Try it'), valign: Gtk.Align.CENTER});
+    button.add_css_class('flat');
+    button.connect('clicked', () => settings.set_string('preview', preview));
+    const toggle = new Gtk.Switch({valign: Gtk.Align.CENTER});
+    settings.bind(key, toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
+    settings.bind(key, button, 'sensitive', Gio.SettingsBindFlags.GET);
+    row.add_suffix(button);
+    row.add_suffix(toggle);
+    row.activatable_widget = toggle;
+    return row;
+}
+
 function comboRow(settings, key, title, options) {
     const row = new Adw.ComboRow({title, model: Gtk.StringList.new(options.map(([, label]) => label))});
     const sync = () => {
@@ -48,7 +63,13 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         where.add(switchRow(settings, 'lights-on', _('Lights on'),
             _('Every string at once. Also in the quick settings menu')));
         where.add(switchRow(settings, 'top-bar', _('Top bar'), _('A string of lights hanging under the top bar')));
-        where.add(switchRow(settings, 'dock', _('Dock'), _('A string of lights along the dock')));
+        where.add(switchRow(settings, 'dock', _('Dock'), _('A string of lights on the dock')));
+        const dockStyle = comboRow(settings, 'dock-style', _('On the dock'), [
+            ['wrapped', _('Wrapped around, between the icons')],
+            ['edge', _('Along the edge')],
+        ]);
+        settings.bind('dock', dockStyle, 'sensitive', Gio.SettingsBindFlags.GET);
+        where.add(dockStyle);
         page.add(where);
 
         const look = new Adw.PreferencesGroup({title: _('Lights')});
@@ -65,6 +86,7 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
             ['warm', _('Warm white')],
             ['ice', _('Ice')],
             ['party', _('Party')],
+            ['gold', _('Gold')],
         ]));
         look.add(spinRow(settings, 'speed', _('Speed'), 0.25, 3, 0.25));
         look.add(spinRow(settings, 'brightness', _('Brightness'), 0.2, 1, 0.05));
@@ -72,6 +94,13 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         look.add(spinRow(settings, 'spacing', _('Space between bulbs'), 0.7, 1.6, 0.05));
         look.add(spinRow(settings, 'curvature', _('Wire curve'), 0, 2, 0.1, _('0 is pulled tight')));
         page.add(look);
+
+        const surprises = new Adw.PreferencesGroup({title: _('Surprises')});
+        surprises.add(tryRow(settings, 'midnight-show', 'midnight', _('Midnight countdown'),
+            _('On Christmas Eve and New Year’s Eve the string fills up in the last ten seconds, then celebrates (in gold for the New Year)')));
+        surprises.add(tryRow(settings, 'notification-blink', 'notification', _('Blink for notifications'),
+            _('Two quick blinks when a notification pops up. Not in Do Not Disturb')));
+        page.add(surprises);
 
         const power = new Adw.PreferencesGroup({title: _('Battery')});
         power.add(switchRow(settings, 'pause-on-battery', _('Pause on battery'),

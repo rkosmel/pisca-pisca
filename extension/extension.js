@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Pisca-Pisca: Christmas string lights for GNOME Shell.
 
+import GLib from 'gi://GLib';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {Animator} from './lib/animator.js';
+import {Animator, MIDNIGHT} from './lib/animator.js';
 import {Conditions} from './lib/conditions.js';
 import {DockLights} from './lib/dock.js';
+import {COUNTDOWN, Midnight} from './lib/midnight.js';
+import {NotificationBlink} from './lib/notifications.js';
 import {QuickToggle} from './lib/quickToggle.js';
 import {TopBarLights} from './lib/topBar.js';
+
+// What the "preview" buttons in the preferences play: the countdown, then a
+// shorter celebration.
+const PREVIEW = [['countdown', COUNTDOWN], ['celebrate', 20]];
 
 export default class PiscaPiscaExtension extends Extension {
     enable() {
@@ -15,16 +23,28 @@ export default class PiscaPiscaExtension extends Extension {
         this._animator = new Animator();
         this._topBar = null;
         this._dock = null;
+        this._midnight = null;
+        this._notifications = null;
+        this._paletteOverride = null;
+        this._paletteTimeoutId = 0;
 
         this._applyAnimation();
         this._conditions = new Conditions(this._settings, still => this._animator.setPaused(still));
         this._settings.connectObject('changed', (_settings, key) => this._onSettingChanged(key), this);
         this._quickToggle = new QuickToggle(this, this._settings);
         this._syncPlaces();
+        this._syncExtras();
     }
 
     disable() {
         this._settings.disconnectObject(this);
+        if (this._paletteTimeoutId)
+            GLib.source_remove(this._paletteTimeoutId);
+        this._paletteTimeoutId = 0;
+        this._midnight?.destroy();
+        this._midnight = null;
+        this._notifications?.destroy();
+        this._notifications = null;
         this._quickToggle.destroy();
         this._quickToggle = null;
         this._topBar?.destroy();
@@ -54,8 +74,15 @@ export default class PiscaPiscaExtension extends Extension {
         case 'bulb-size':
         case 'spacing':
         case 'curvature':
-            this._topBar?.rebuild();
-            this._dock?.rebuild();
+        case 'dock-style':
+            this._rebuild();
+            break;
+        case 'midnight-show':
+        case 'notification-blink':
+            this._syncExtras();
+            break;
+        case 'preview':
+            this._preview();
             break;
         }
     }
@@ -70,11 +97,17 @@ export default class PiscaPiscaExtension extends Extension {
 
     _style() {
         return {
-            palette: this._settings.get_string('palette'),
+            palette: this._paletteOverride ?? this._settings.get_string('palette'),
             bulbSize: this._settings.get_double('bulb-size'),
             spacing: this._settings.get_double('spacing'),
             curvature: this._settings.get_double('curvature'),
+            dockStyle: this._settings.get_string('dock-style'),
         };
+    }
+
+    _rebuild() {
+        this._topBar?.rebuild();
+        this._dock?.rebuild();
     }
 
     /** Puts up or takes down each string, following the switches. */
@@ -93,5 +126,52 @@ export default class PiscaPiscaExtension extends Extension {
         if (!wanted && current)
             current.destroy();
         return wanted ? current : null;
+    }
+
+    /** The midnight show and the blink for notifications, following the switches. */
+    _syncExtras() {
+        this._midnight = this._place(this._midnight, this._settings.get_boolean('midnight-show'),
+            () => new Midnight((kind, into) => this._celebrate(kind, MIDNIGHT, into)));
+        this._notifications = this._place(this._notifications, this._settings.get_boolean('notification-blink'),
+            () => new NotificationBlink(() => this._animator.ping()));
+    }
+
+    /**
+     * @param {string} kind - 'christmas' or 'new-year'
+     * @param {Array[]} show - steps for the animator
+     * @param {number} into - seconds already gone
+     */
+    _celebrate(kind, show, into) {
+        this._animator.play(show, into);
+        // New Year's Eve is gold.
+        if (kind === 'new-year') {
+            const length = show.reduce((sum, [, seconds]) => sum + seconds, 0);
+            this._overridePalette('gold', length - into);
+        }
+    }
+
+    _overridePalette(palette, seconds) {
+        if (this._paletteTimeoutId)
+            GLib.source_remove(this._paletteTimeoutId);
+        this._paletteOverride = palette;
+        this._rebuild();
+        this._paletteTimeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, Math.ceil(seconds), () => {
+            this._paletteTimeoutId = 0;
+            this._paletteOverride = null;
+            this._rebuild();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    /** The preferences ask to see an effect once. */
+    _preview() {
+        const what = this._settings.get_string('preview');
+        if (!what)
+            return;
+        this._settings.set_string('preview', '');
+        if (what === 'midnight')
+            this._celebrate('new-year', PREVIEW, 0);
+        else if (what === 'notification')
+            this._animator.ping();
     }
 }

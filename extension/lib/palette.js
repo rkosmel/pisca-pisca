@@ -7,6 +7,8 @@ export const PALETTES = {
     warm: ['#ffcf86', '#ffad42', '#ffe2b2', '#ffc066'],
     ice: ['#a6dbff', '#eaf7ff', '#5aa8ff', '#cbeeff'],
     party: ['#ff2a22', '#ff8a1a', '#ffd21a', '#1fd25a', '#2f7bff', '#b24bff'],
+    // Dourado e prata, para o Ano-Novo.
+    gold: ['#ffc53a', '#fff1c9', '#e0a526', '#e6ecf5'],
 };
 
 /**
