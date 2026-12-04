@@ -5,6 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pisca-pisca\n"
 "Report-Msgid-Bugs-To: https://github.com/rkosmel/pisca-pisca/issues\n"
+"POT-Creation-Date: 2026-12-04 18:11-0300\n"
 "PO-Revision-Date: 2026-12-04 15:06-0300\n"
 "Last-Translator: Pisca-Pisca\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -14,181 +15,191 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: extension/prefs.js:26
+#: extension/prefs.js:30
 msgid "Try it"
 msgstr "Testar"
 
-#: extension/prefs.js:62
+#: extension/prefs.js:66
 msgid "Where"
 msgstr "Onde"
 
-#: extension/prefs.js:63
+#: extension/prefs.js:67
 msgid "Lights on"
 msgstr "Luzes acesas"
 
-#: extension/prefs.js:64
+#: extension/prefs.js:68
 msgid "Every string at once. Also in the quick settings menu"
 msgstr "Todos os cordões de uma vez. Também nas configurações rápidas"
 
-#: extension/prefs.js:65
+#: extension/prefs.js:69
 msgid "Top bar"
 msgstr "Barra superior"
 
-#: extension/prefs.js:65
+#: extension/prefs.js:69
 msgid "A string of lights hanging under the top bar"
 msgstr "Um cordão de luzes pendurado sob a barra superior"
 
-#: extension/prefs.js:66
+#: extension/prefs.js:70
 msgid "Dock"
 msgstr "Dock"
 
-#: extension/prefs.js:66
+#: extension/prefs.js:70
 msgid "A string of lights on the dock"
 msgstr "Um cordão de luzes na dock"
 
-#: extension/prefs.js:67
+#: extension/prefs.js:71
 msgid "On the dock"
 msgstr "Na dock"
 
-#: extension/prefs.js:68
+#: extension/prefs.js:72
 msgid "Wrapped around, between the icons"
 msgstr "Enrolado, entre os ícones"
 
-#: extension/prefs.js:69
+#: extension/prefs.js:73
 msgid "Along the edge"
 msgstr "Na borda"
 
-#: extension/prefs.js:75
+#: extension/prefs.js:79
 msgid "Lights"
 msgstr "Luzes"
 
-#: extension/prefs.js:76
+#: extension/prefs.js:80
 msgid "Effect"
 msgstr "Efeito"
 
-#: extension/prefs.js:77 extension/lib/quickToggle.js:16
+#: extension/prefs.js:81 extension/lib/quickToggle.js:20
 msgid "Alternating"
 msgstr "Alternado"
 
-#: extension/prefs.js:78 extension/lib/quickToggle.js:17
+#: extension/prefs.js:82 extension/lib/quickToggle.js:21
 msgid "Waves"
 msgstr "Ondas"
 
-#: extension/prefs.js:79 extension/lib/quickToggle.js:18
+#: extension/prefs.js:83 extension/lib/quickToggle.js:22
 msgid "Chase"
 msgstr "Sequencial"
 
-#: extension/prefs.js:80 extension/lib/quickToggle.js:19
+#: extension/prefs.js:84 extension/lib/quickToggle.js:23
 msgid "Twinkle"
 msgstr "Cintilante"
 
-#: extension/prefs.js:81 extension/lib/quickToggle.js:20
+#: extension/prefs.js:85 extension/lib/quickToggle.js:24
 msgid "Combination"
 msgstr "Combinação"
 
-#: extension/prefs.js:82 extension/lib/quickToggle.js:21
+#: extension/prefs.js:86 extension/lib/quickToggle.js:25
 msgid "Steady"
 msgstr "Fixo"
 
-#: extension/prefs.js:84
+#: extension/prefs.js:88
 msgid "Colors"
 msgstr "Cores"
 
-#: extension/prefs.js:85
+#: extension/prefs.js:89
 msgid "Classic"
 msgstr "Clássico"
 
-#: extension/prefs.js:86
-msgid "Warm white"
-msgstr "Branco quente"
-
-#: extension/prefs.js:87
-msgid "Ice"
-msgstr "Gelo"
-
-#: extension/prefs.js:88
+#: extension/prefs.js:90
 msgid "Party"
 msgstr "Festa"
 
-#: extension/prefs.js:89
+#: extension/prefs.js:91
+msgid "Ice"
+msgstr "Gelo"
+
+#: extension/prefs.js:92
+msgid "Warm white"
+msgstr "Branco quente"
+
+#: extension/prefs.js:93
 msgid "Gold"
 msgstr "Dourado"
 
-#: extension/prefs.js:91
+#: extension/prefs.js:94
+msgid "Cool white"
+msgstr "Branco frio"
+
+#: extension/prefs.js:96
 msgid "Speed"
 msgstr "Velocidade"
 
-#: extension/prefs.js:92
+#: extension/prefs.js:97
 msgid "Brightness"
 msgstr "Brilho"
 
-#: extension/prefs.js:93
+#: extension/prefs.js:98
 msgid "Bulb size"
 msgstr "Tamanho das lâmpadas"
 
-#: extension/prefs.js:94
+#: extension/prefs.js:99
 msgid "Space between bulbs"
 msgstr "Espaço entre as lâmpadas"
 
-#: extension/prefs.js:95
+#: extension/prefs.js:100
 msgid "Wire curve"
 msgstr "Curva do fio"
 
-#: extension/prefs.js:95
+#: extension/prefs.js:100
 msgid "0 is pulled tight"
 msgstr "0 é o fio esticado"
 
-#: extension/prefs.js:98
+#: extension/prefs.js:103
 msgid "Surprises"
 msgstr "Surpresas"
 
-#: extension/prefs.js:99
+#: extension/prefs.js:104
 msgid "Midnight countdown"
 msgstr "Contagem à meia-noite"
 
-#: extension/prefs.js:100
-msgid "On Christmas Eve and New Year’s Eve the string fills up in the last ten seconds, then celebrates (in gold for the New Year)"
-msgstr "Na véspera de Natal e no Réveillon, o cordão vai acendendo nos últimos dez segundos e depois comemora (em dourado no Ano-Novo)"
+#: extension/prefs.js:105
+msgid ""
+"On Christmas Eve and New Year’s Eve the string fills up in the last ten "
+"seconds, then celebrates (in gold for the New Year)"
+msgstr ""
+"Na véspera de Natal e no Réveillon, o cordão vai acendendo nos últimos dez "
+"segundos e depois comemora (em dourado no Ano-Novo)"
 
-#: extension/prefs.js:101
+#: extension/prefs.js:106
 msgid "Blink for notifications"
 msgstr "Piscar com notificações"
 
-#: extension/prefs.js:102
+#: extension/prefs.js:107
 msgid "Two quick blinks when a notification pops up. Not in Do Not Disturb"
-msgstr "Duas piscadas rápidas quando chega uma notificação, menos no modo Não perturbe"
+msgstr ""
+"Duas piscadas rápidas quando chega uma notificação, menos no modo Não "
+"perturbe"
 
-#: extension/prefs.js:105
+#: extension/prefs.js:110
 msgid "Battery"
 msgstr "Bateria"
 
-#: extension/prefs.js:106
+#: extension/prefs.js:111
 msgid "Pause on battery"
 msgstr "Pausar na bateria"
 
-#: extension/prefs.js:107
+#: extension/prefs.js:112
 msgid "Keep the lights on, but stop blinking while unplugged"
 msgstr "As luzes continuam acesas, mas param de piscar fora da tomada"
 
-#: extension/lib/quickToggle.js:34
+#: extension/lib/quickToggle.js:38
 msgid "Merry Christmas!"
 msgstr "Feliz Natal!"
 
-#: extension/lib/quickToggle.js:36
+#: extension/lib/quickToggle.js:40
 msgid "Christmas Eve!"
 msgstr "Véspera de Natal!"
 
-#: extension/lib/quickToggle.js:38
+#: extension/lib/quickToggle.js:42
 msgid "Happy holidays!"
 msgstr "Boas festas!"
 
-#: extension/lib/quickToggle.js:39
+#: extension/lib/quickToggle.js:43
 #, javascript-format
 msgid "%d day until Christmas"
 msgid_plural "%d days until Christmas"
 msgstr[0] "Falta %d dia para o Natal"
 msgstr[1] "Faltam %d dias para o Natal"
 
-#: extension/lib/quickToggle.js:60
+#: extension/lib/quickToggle.js:64
 msgid "Settings"
 msgstr "Configurações"

@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+//
 // Preferences window.
 
 import Adw from 'gi://Adw';
@@ -83,10 +87,11 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         ]));
         look.add(comboRow(settings, 'palette', _('Colors'), [
             ['classic', _('Classic')],
-            ['warm', _('Warm white')],
-            ['ice', _('Ice')],
             ['party', _('Party')],
+            ['ice', _('Ice')],
+            ['warm', _('Warm white')],
             ['gold', _('Gold')],
+            ['cool', _('Cool white')],
         ]));
         look.add(spinRow(settings, 'speed', _('Speed'), 0.25, 3, 0.25));
         look.add(spinRow(settings, 'brightness', _('Brightness'), 0.2, 1, 0.05));

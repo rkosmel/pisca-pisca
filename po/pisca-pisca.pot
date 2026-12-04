@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pisca-pisca\n"
 "Report-Msgid-Bugs-To: https://github.com/rkosmel/pisca-pisca/issues\n"
-"POT-Creation-Date: 2026-12-04 15:05-0300\n"
+"POT-Creation-Date: 2026-12-04 18:11-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,183 +18,187 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: extension/prefs.js:26
+#: extension/prefs.js:30
 msgid "Try it"
 msgstr ""
 
-#: extension/prefs.js:62
+#: extension/prefs.js:66
 msgid "Where"
 msgstr ""
 
-#: extension/prefs.js:63
+#: extension/prefs.js:67
 msgid "Lights on"
 msgstr ""
 
-#: extension/prefs.js:64
+#: extension/prefs.js:68
 msgid "Every string at once. Also in the quick settings menu"
 msgstr ""
 
-#: extension/prefs.js:65
+#: extension/prefs.js:69
 msgid "Top bar"
 msgstr ""
 
-#: extension/prefs.js:65
+#: extension/prefs.js:69
 msgid "A string of lights hanging under the top bar"
 msgstr ""
 
-#: extension/prefs.js:66
+#: extension/prefs.js:70
 msgid "Dock"
 msgstr ""
 
-#: extension/prefs.js:66
+#: extension/prefs.js:70
 msgid "A string of lights on the dock"
 msgstr ""
 
-#: extension/prefs.js:67
+#: extension/prefs.js:71
 msgid "On the dock"
 msgstr ""
 
-#: extension/prefs.js:68
+#: extension/prefs.js:72
 msgid "Wrapped around, between the icons"
 msgstr ""
 
-#: extension/prefs.js:69
+#: extension/prefs.js:73
 msgid "Along the edge"
 msgstr ""
 
-#: extension/prefs.js:75
+#: extension/prefs.js:79
 msgid "Lights"
 msgstr ""
 
-#: extension/prefs.js:76
+#: extension/prefs.js:80
 msgid "Effect"
 msgstr ""
 
-#: extension/prefs.js:77 extension/lib/quickToggle.js:16
+#: extension/prefs.js:81 extension/lib/quickToggle.js:20
 msgid "Alternating"
 msgstr ""
 
-#: extension/prefs.js:78 extension/lib/quickToggle.js:17
+#: extension/prefs.js:82 extension/lib/quickToggle.js:21
 msgid "Waves"
 msgstr ""
 
-#: extension/prefs.js:79 extension/lib/quickToggle.js:18
+#: extension/prefs.js:83 extension/lib/quickToggle.js:22
 msgid "Chase"
 msgstr ""
 
-#: extension/prefs.js:80 extension/lib/quickToggle.js:19
+#: extension/prefs.js:84 extension/lib/quickToggle.js:23
 msgid "Twinkle"
 msgstr ""
 
-#: extension/prefs.js:81 extension/lib/quickToggle.js:20
+#: extension/prefs.js:85 extension/lib/quickToggle.js:24
 msgid "Combination"
 msgstr ""
 
-#: extension/prefs.js:82 extension/lib/quickToggle.js:21
+#: extension/prefs.js:86 extension/lib/quickToggle.js:25
 msgid "Steady"
 msgstr ""
 
-#: extension/prefs.js:84
+#: extension/prefs.js:88
 msgid "Colors"
 msgstr ""
 
-#: extension/prefs.js:85
+#: extension/prefs.js:89
 msgid "Classic"
 msgstr ""
 
-#: extension/prefs.js:86
-msgid "Warm white"
-msgstr ""
-
-#: extension/prefs.js:87
-msgid "Ice"
-msgstr ""
-
-#: extension/prefs.js:88
+#: extension/prefs.js:90
 msgid "Party"
 msgstr ""
 
-#: extension/prefs.js:89
-msgid "Gold"
-msgstr ""
-
 #: extension/prefs.js:91
-msgid "Speed"
+msgid "Ice"
 msgstr ""
 
 #: extension/prefs.js:92
-msgid "Brightness"
+msgid "Warm white"
 msgstr ""
 
 #: extension/prefs.js:93
-msgid "Bulb size"
+msgid "Gold"
 msgstr ""
 
 #: extension/prefs.js:94
-msgid "Space between bulbs"
+msgid "Cool white"
 msgstr ""
 
-#: extension/prefs.js:95
-msgid "Wire curve"
+#: extension/prefs.js:96
+msgid "Speed"
 msgstr ""
 
-#: extension/prefs.js:95
-msgid "0 is pulled tight"
+#: extension/prefs.js:97
+msgid "Brightness"
 msgstr ""
 
 #: extension/prefs.js:98
-msgid "Surprises"
+msgid "Bulb size"
 msgstr ""
 
 #: extension/prefs.js:99
-msgid "Midnight countdown"
+msgid "Space between bulbs"
 msgstr ""
 
 #: extension/prefs.js:100
+msgid "Wire curve"
+msgstr ""
+
+#: extension/prefs.js:100
+msgid "0 is pulled tight"
+msgstr ""
+
+#: extension/prefs.js:103
+msgid "Surprises"
+msgstr ""
+
+#: extension/prefs.js:104
+msgid "Midnight countdown"
+msgstr ""
+
+#: extension/prefs.js:105
 msgid ""
 "On Christmas Eve and New Year’s Eve the string fills up in the last ten "
 "seconds, then celebrates (in gold for the New Year)"
 msgstr ""
 
-#: extension/prefs.js:101
+#: extension/prefs.js:106
 msgid "Blink for notifications"
 msgstr ""
 
-#: extension/prefs.js:102
+#: extension/prefs.js:107
 msgid "Two quick blinks when a notification pops up. Not in Do Not Disturb"
 msgstr ""
 
-#: extension/prefs.js:105
+#: extension/prefs.js:110
 msgid "Battery"
 msgstr ""
 
-#: extension/prefs.js:106
+#: extension/prefs.js:111
 msgid "Pause on battery"
 msgstr ""
 
-#: extension/prefs.js:107
+#: extension/prefs.js:112
 msgid "Keep the lights on, but stop blinking while unplugged"
 msgstr ""
 
-#: extension/lib/quickToggle.js:34
+#: extension/lib/quickToggle.js:38
 msgid "Merry Christmas!"
 msgstr ""
 
-#: extension/lib/quickToggle.js:36
+#: extension/lib/quickToggle.js:40
 msgid "Christmas Eve!"
 msgstr ""
 
-#: extension/lib/quickToggle.js:38
+#: extension/lib/quickToggle.js:42
 msgid "Happy holidays!"
 msgstr ""
 
-#: extension/lib/quickToggle.js:39
+#: extension/lib/quickToggle.js:43
 #, javascript-format
 msgid "%d day until Christmas"
 msgid_plural "%d days until Christmas"
 msgstr[0] ""
 msgstr[1] ""
 
-#: extension/lib/quickToggle.js:60
+#: extension/lib/quickToggle.js:64
 msgid "Settings"
 msgstr ""

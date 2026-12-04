@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+//
 // Bulb colors and small color helpers (RGB channels in 0..1).
 
 export const PALETTES = {
     // Vermelho, verde, amarelo e azul: o pisca-pisca de sempre.
     classic: ['#ff2a22', '#1fd25a', '#ffc21a', '#2f7bff'],
-    warm: ['#ffcf86', '#ffad42', '#ffe2b2', '#ffc066'],
-    ice: ['#a6dbff', '#eaf7ff', '#5aa8ff', '#cbeeff'],
     party: ['#ff2a22', '#ff8a1a', '#ffd21a', '#1fd25a', '#2f7bff', '#b24bff'],
-    // Dourado e prata, para o Ano-Novo.
-    gold: ['#ffc53a', '#fff1c9', '#e0a526', '#e6ecf5'],
+    ice: ['#a6dbff', '#eaf7ff', '#5aa8ff', '#cbeeff'],
+    // De uma cor só, como os pisca-piscas de LED vendidos assim.
+    warm: ['#ffc46e'],
+    gold: ['#ffb21f'],
+    cool: ['#eaf4ff'],
+    // Dourado e prata: só no show do Ano-Novo, fora do menu.
+    'new-year': ['#ffc53a', '#fff1c9', '#e0a526', '#e6ecf5'],
 };
 
 /**

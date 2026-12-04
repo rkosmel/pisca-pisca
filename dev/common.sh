@@ -49,7 +49,7 @@ prepare_env() {
     local services="$state/data/dbus-1/services" f
     mkdir -p "$services"
     for f in /usr/share/dbus-1/services/*.service; do
-        if grep -q -E '^Exec=.*(localsearch|gnome-keyring-daemon|xdg-document-portal)' "$f"; then
+        if grep -q -E '^Exec=.*(localsearch|gnome-keyring-daemon|xdg-document-portal|goa-daemon|goa-identity-service)' "$f"; then
             sed -e 's|^Exec=.*|Exec=/bin/false|' -e '/^SystemdService=/d' "$f" >"$services/${f##*/}"
         fi
     done

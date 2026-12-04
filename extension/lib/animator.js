@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+//
 // The controller box of the Christmas lights: one shared, slow clock that
 // drives every garland, with the classic blinking functions.
 //

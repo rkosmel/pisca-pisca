@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+//
 // Pisca-Pisca: Christmas string lights for GNOME Shell.
 
 import GLib from 'gi://GLib';
@@ -143,10 +147,10 @@ export default class PiscaPiscaExtension extends Extension {
      */
     _celebrate(kind, show, into) {
         this._animator.play(show, into);
-        // New Year's Eve is gold.
+        // New Year's Eve is gold and silver.
         if (kind === 'new-year') {
             const length = show.reduce((sum, [, seconds]) => sum + seconds, 0);
-            this._overridePalette('gold', length - into);
+            this._overridePalette('new-year', length - into);
         }
     }
 

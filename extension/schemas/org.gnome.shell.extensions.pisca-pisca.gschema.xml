@@ -15,6 +15,7 @@
     <value nick="ice" value="2"/>
     <value nick="party" value="3"/>
     <value nick="gold" value="4"/>
+    <value nick="cool" value="5"/>
   </enum>
 
   <enum id="org.gnome.shell.extensions.pisca-pisca.DockStyle">
@@ -37,11 +38,6 @@
       <default>true</default>
       <summary>Lights on the dock</summary>
       <description>Hang a string of lights along the Ubuntu Dock.</description>
-    </key>
-    <key name="tree" type="b">
-      <default>false</default>
-      <summary>Christmas tree on the desktop</summary>
-      <description>Show a small 3D Christmas tree behind all windows.</description>
     </key>
     <key name="mode" enum="org.gnome.shell.extensions.pisca-pisca.Mode">
       <default>'slow-glow'</default>
