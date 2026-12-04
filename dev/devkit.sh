@@ -40,13 +40,15 @@ fresh_runtime_dir "$RUN"
 mapfile -t vars < <(shell_env "$STATE" "$RUN")
 
 # The window itself goes to your desktop: with the test session's own
-# runtime folder, your display has to be named by its full path.
+# runtime folder, your display has to be named by its full path. The
+# picture travels through your PipeWire, the way screen sharing does.
+real_run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 display="${WAYLAND_DISPLAY:-wayland-0}"
-[[ "$display" == /* ]] || display="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$display"
+[[ "$display" == /* ]] || display="$real_run/$display"
 
 # The test environment goes on the bus too (see common.sh). The bus address
 # is saved so "dev/devkit.sh prefs" can reach this session.
 trap 'rm -f "$STATE/bus.addr"; clean_runtime_dir "$RUN"' EXIT
-env -u DISPLAY WAYLAND_DISPLAY="$display" "${vars[@]}" dbus-run-session -- \
+env -u DISPLAY WAYLAND_DISPLAY="$display" PIPEWIRE_RUNTIME_DIR="$real_run" "${vars[@]}" dbus-run-session -- \
     bash -c 'printf "%s\n" "$DBUS_SESSION_BUS_ADDRESS" >"$0"; exec "$@"' "$STATE/bus.addr" \
     gnome-shell --devkit --wayland --no-x11 --mode=ubuntu "$@"
