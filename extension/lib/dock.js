@@ -136,6 +136,10 @@ class DockStrand {
         this._back.add_child(this._backContent);
         Main.layoutManager.addChrome(this._container, chrome);
         Main.layoutManager.addChrome(this._back, chrome);
+        // When the shell shuts down it destroys its whole UI, ours included,
+        // without disabling extensions first: forget what is gone.
+        this._container.connect('destroy', () => (this._container = null));
+        this._back.connect('destroy', () => (this._back = null));
 
         // The dock slides its box in and out; the dark background inside the
         // box is what you see as the dock. The icons tell where the gaps are.
@@ -184,8 +188,8 @@ class DockStrand {
         this._followed.clear();
         this._dropAdjustments();
         this._destroyGarlands();
-        this._container.destroy();
-        this._back.destroy();
+        this._container?.destroy();
+        this._back?.destroy();
         this._container = this._back = null;
     }
 
@@ -217,7 +221,7 @@ class DockStrand {
     }
 
     queueSync() {
-        if (this._laterId)
+        if (this._laterId || !this._container || !this._back)
             return;
         this._laterId = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._laterId = 0;
@@ -233,6 +237,8 @@ class DockStrand {
 
     _sync() {
         const dock = this._dock;
+        if (!this._container || !this._back)
+            return;
         if (!this._followed.has(dock) || !this._followed.has(this._background))
             return;
         const monitor = Main.layoutManager.monitors[dock.monitorIndex] ?? Main.layoutManager.primaryMonitor;

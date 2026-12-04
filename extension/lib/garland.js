@@ -195,6 +195,13 @@ export class Garland {
         }
 
         this.actor.connect('notify::mapped', () => this.onVisibilityChanged?.());
+        // When the shell shuts down it destroys its whole UI, ours included,
+        // without disabling extensions first: then there is nothing to light.
+        this._destroyed = false;
+        this.actor.connect('destroy', () => {
+            this._destroyed = true;
+            this._layers = [];
+        });
     }
 
     /**
@@ -227,7 +234,7 @@ export class Garland {
 
     /** @returns {boolean} whether the garland is on screen */
     get visible() {
-        return this.actor.mapped;
+        return !this._destroyed && this.actor.mapped;
     }
 
     /**
@@ -239,6 +246,8 @@ export class Garland {
      * @param {function(object): number} channelOf - channel of a bulb (index, seed)
      */
     setChannels(count, channelOf) {
+        if (this._destroyed)
+            return;
         for (const layer of this._layers)
             layer.actor.destroy();
         this._layers = [];
@@ -280,7 +289,8 @@ export class Garland {
 
     destroy() {
         this.onVisibilityChanged = null;
-        this.actor.destroy();
+        if (!this._destroyed)
+            this.actor.destroy();
         this._layers = [];
         this._bulbs = [];
     }

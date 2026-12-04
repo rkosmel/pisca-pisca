@@ -31,6 +31,9 @@ export class TopBarLights {
         // Click-through (not reactive) and hidden when a window is fullscreen.
         this._container = new St.Widget({name: 'piscaPiscaTopBar', reactive: false});
         Main.layoutManager.addChrome(this._container, {trackFullscreen: true});
+        // When the shell shuts down it destroys its whole UI, ours included,
+        // without disabling extensions first: forget what is gone.
+        this._container.connect('destroy', () => (this._container = null));
         // Right above the bar and below everything else, so the bar's menus,
         // notifications and dialogs still open over the lights.
         Main.layoutManager.uiGroup.set_child_above_sibling(this._container, Main.layoutManager.panelBox);
@@ -51,12 +54,14 @@ export class TopBarLights {
         Main.layoutManager.disconnectObject(this);
         St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         this._destroyGarland();
-        this._container.destroy();
+        this._container?.destroy();
         this._container = null;
     }
 
     rebuild() {
         this._destroyGarland();
+        if (!this._container)
+            return;
 
         const panel = Main.layoutManager.panelBox;
         const {x, y, width, height} = panel;
