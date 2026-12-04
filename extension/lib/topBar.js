@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Bulb from './bulb.js';
-import {Garland, sagSegment, seededRandom} from './garland.js';
+import {Garland, hangWire, seededRandom} from './garland.js';
 import {PALETTES} from './palette.js';
 
 const SPAN = 150; // average distance between two hooks
@@ -19,7 +19,7 @@ const SEED = 2512;
 export class TopBarLights {
     /**
      * @param {object} animator - the shared Animator
-     * @param {function(): object} getStyle - current {palette, bulbSize}
+     * @param {function(): object} getStyle - current {palette, bulbSize, spacing, curvature}
      */
     constructor(animator, getStyle) {
         this._animator = animator;
@@ -64,22 +64,24 @@ export class TopBarLights {
         if (width <= 0 || height <= 0)
             return;
 
-        const {palette, bulbSize} = this._getStyle();
+        const {palette, bulbSize, spacing, curvature} = this._getStyle();
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor * bulbSize;
         const random = seededRandom(SEED);
 
         // Hooks along the bottom edge of the bar, the wire drooping between them.
+        const sag = SAG * curvature * s;
         const pad = Math.ceil(Bulb.HALO_R * 1.25 * s);
         const hookY = height - HOOK_INSET * s;
         const top = Math.floor(hookY - pad);
-        const bottom = Math.ceil(hookY + SAG * 1.25 * s + Bulb.BULB_LENGTH * s + pad);
-        const segments = [];
-        for (let x0 = -10 * s; x0 < width + 10 * s;) {
-            const x1 = x0 + SPAN * s * (0.85 + 0.3 * random());
-            const sag = SAG * s * (0.8 + 0.4 * random());
-            segments.push(sagSegment({x: x0, y: hookY - top}, {x: x1, y: hookY - top}, sag));
-            x0 = x1;
-        }
+        const bottom = Math.ceil(hookY + sag * 1.25 + Bulb.BULB_LENGTH * s + pad);
+        const segments = hangWire({
+            from: {x: -10 * s, y: hookY - top},
+            to: {x: width + 10 * s, y: hookY - top},
+            span: SPAN * s,
+            sag,
+            towards: {x: 0, y: 1},
+            random,
+        });
 
         this._container.set_position(x, y + top);
         this._container.set_size(width, bottom - top);
@@ -88,7 +90,7 @@ export class TopBarLights {
             height: bottom - top,
             segments,
             scale: s,
-            spacing: SPACING * s,
+            spacing: SPACING * spacing * s,
             offset: 14 * s,
             colors: PALETTES[palette] ?? PALETTES.classic,
             outward: {x: 0, y: 1},

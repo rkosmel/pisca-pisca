@@ -13,7 +13,12 @@ import GLib from 'gi://GLib';
 const COMBINATION = ['slow-glow', 'waves', 'chase', 'twinkle'];
 const COMBINATION_STEP = 12; // seconds of each effect
 const COMBINATION_FADE = 1.5; // seconds to blend through "all lit"
-const COMBINATION_FRAME_MS = 50;
+// In "combination" the four effects share one set of layers, so going from
+// one to the next never repaints anything: with bulb i on channel i % 8,
+// alternating (2 channels), chase (4) and waves (8) come out exactly as on
+// their own, and twinkle gets the "every 8th bulb" circuits of a real
+// controller box.
+const SHARED_LAYOUT = {channels: 8, channelOf: bulb => bulb.index % 8};
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = x => {
@@ -111,7 +116,7 @@ export class Animator {
     constructor() {
         this._garlands = new Set();
         this._mode = 'slow-glow';
-        this._effect = null;
+        this._layout = null; // channels the garlands are split into now
         this._speed = 1;
         this._brightness = 0.9;
         this._paused = false;
@@ -146,10 +151,8 @@ export class Animator {
     add(garland) {
         this._garlands.add(garland);
         garland.onVisibilityChanged = () => this._sync();
-        if (this._effect) {
-            const {channels, channelOf} = EFFECTS[this._effect];
-            garland.setChannels(channels, channelOf);
-        }
+        if (this._layout)
+            garland.setChannels(this._layout.channels, this._layout.channelOf);
         this._sync();
     }
 
@@ -178,13 +181,17 @@ export class Animator {
         return COMBINATION[Math.floor(this._time / COMBINATION_STEP) % COMBINATION.length];
     }
 
-    _useEffect(name) {
-        if (name === this._effect)
+    _useLayout(layout) {
+        if (layout === this._layout)
             return;
-        this._effect = name;
-        const {channels, channelOf} = EFFECTS[name];
+        this._layout = layout;
         for (const garland of this._garlands)
-            garland.setChannels(channels, channelOf);
+            garland.setChannels(layout.channels, layout.channelOf);
+    }
+
+    _applyLevels(levels) {
+        for (const garland of this._garlands)
+            garland.applyLevels(levels);
     }
 
     _shouldRun() {
@@ -201,14 +208,14 @@ export class Animator {
         if (!this._shouldRun()) {
             this._stop();
             // Steady, paused or hidden: every bulb on, and no timer at all.
-            this._useEffect(this._mode === 'steady' || !this._effect ? 'steady' : this._effect);
-            const levels = new Array(EFFECTS[this._effect].channels).fill(this._brightness);
-            for (const garland of this._garlands)
-                garland.applyLevels(levels);
+            if (this._mode === 'steady' || !this._layout)
+                this._useLayout(EFFECTS.steady);
+            this._applyLevels(new Array(this._layout.channels).fill(this._brightness));
             return;
         }
 
-        const frameMs = this._mode === 'combination' ? COMBINATION_FRAME_MS : EFFECTS[this._mode].frameMs;
+        // In "combination" the clock keeps the pace of the current effect.
+        const frameMs = EFFECTS[this._currentEffect()].frameMs;
         if (this._timerId && frameMs !== this._frameMs)
             this._stop();
         if (!this._timerId) {
@@ -233,21 +240,23 @@ export class Animator {
         const now = GLib.get_monotonic_time();
         this._time += (now - this._lastTick) / 1e6 * this._speed;
         this._lastTick = now;
-        this._render();
+        if (EFFECTS[this._currentEffect()].frameMs === this._frameMs)
+            this._render();
+        else
+            this._sync(); // a new effect in "combination", with another pace
     }
 
     _render() {
-        const name = this._currentEffect();
-        this._useEffect(name);
-        const {channels, level} = EFFECTS[name];
+        const effect = EFFECTS[this._currentEffect()];
+        const combination = this._mode === 'combination';
+        this._useLayout(combination ? SHARED_LAYOUT : effect);
         const levels = [];
-        for (let c = 0; c < channels; c++) {
-            let v = level(c, this._time);
-            if (this._mode === 'combination')
+        for (let c = 0; c < this._layout.channels; c++) {
+            let v = effect.level(c % effect.channels, this._time);
+            if (combination)
                 v = combinationFade(v, this._time);
             levels.push(v * this._brightness);
         }
-        for (const garland of this._garlands)
-            garland.applyLevels(levels);
+        this._applyLevels(levels);
     }
 }

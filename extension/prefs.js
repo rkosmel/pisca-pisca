@@ -13,9 +13,9 @@ function switchRow(settings, key, title, subtitle) {
     return row;
 }
 
-function spinRow(settings, key, title, min, max, step) {
+function spinRow(settings, key, title, min, max, step, subtitle = '') {
     const row = Adw.SpinRow.new_with_range(min, max, step);
-    row.set({title, digits: 2});
+    row.set({title, subtitle, digits: 2});
     settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
     return row;
 }
@@ -45,7 +45,10 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'Pisca-Pisca', icon_name: 'starred-symbolic'});
 
         const where = new Adw.PreferencesGroup({title: _('Where')});
+        where.add(switchRow(settings, 'lights-on', _('Lights on'),
+            _('Every string at once. Also in the quick settings menu')));
         where.add(switchRow(settings, 'top-bar', _('Top bar'), _('A string of lights hanging under the top bar')));
+        where.add(switchRow(settings, 'dock', _('Dock'), _('A string of lights along the dock')));
         page.add(where);
 
         const look = new Adw.PreferencesGroup({title: _('Lights')});
@@ -66,6 +69,8 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         look.add(spinRow(settings, 'speed', _('Speed'), 0.25, 3, 0.25));
         look.add(spinRow(settings, 'brightness', _('Brightness'), 0.2, 1, 0.05));
         look.add(spinRow(settings, 'bulb-size', _('Bulb size'), 0.75, 1.5, 0.05));
+        look.add(spinRow(settings, 'spacing', _('Space between bulbs'), 0.7, 1.6, 0.05));
+        look.add(spinRow(settings, 'curvature', _('Wire curve'), 0, 2, 0.1, _('0 is pulled tight')));
         page.add(look);
 
         const power = new Adw.PreferencesGroup({title: _('Battery')});

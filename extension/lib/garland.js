@@ -50,6 +50,34 @@ export function sagSegment(p0, p1, sag, towards = {x: 0, y: 1}) {
     return [p0, lerp(p0, q, 2 / 3), lerp(p1, q, 2 / 3), p1];
 }
 
+/**
+ * A wire hung on hooks along a straight line, drooping between them. Hooks
+ * and droops vary a little, like lights hung by hand.
+ *
+ * @param {object} p - parameters
+ * @param {{x: number, y: number}} p.from - where the line starts
+ * @param {{x: number, y: number}} p.to - where it ends
+ * @param {number} p.span - average distance between hooks
+ * @param {number} p.sag - average droop between hooks
+ * @param {{x: number, y: number}} p.towards - direction of the droop
+ * @param {function(): number} p.random - seeded random numbers
+ * @returns {object[][]} cubic segments
+ */
+export function hangWire({from, to, span, sag, towards, random}) {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const segments = [];
+    let prev = from;
+    for (let at = 0; at < length;) {
+        const next = Math.min(length, at + span * (0.85 + 0.3 * random()));
+        const droop = sag * (0.8 + 0.4 * random());
+        const p = lerp(from, to, next / length);
+        segments.push(sagSegment(prev, p, droop, towards));
+        prev = p;
+        at = next;
+    }
+    return segments;
+}
+
 function cubicAt([p0, c1, c2, p1], t) {
     const u = 1 - t;
     const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;

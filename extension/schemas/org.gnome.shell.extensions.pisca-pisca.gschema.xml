@@ -17,6 +17,11 @@
   </enum>
 
   <schema id="org.gnome.shell.extensions.pisca-pisca" path="/org/gnome/shell/extensions/pisca-pisca/">
+    <key name="lights-on" type="b">
+      <default>true</default>
+      <summary>Lights on</summary>
+      <description>Turn every string of lights on or off at once (also in the quick settings).</description>
+    </key>
     <key name="top-bar" type="b">
       <default>true</default>
       <summary>Lights on the top bar</summary>
@@ -55,6 +60,17 @@
       <range min="0.75" max="1.5"/>
       <default>1.0</default>
       <summary>Bulb size</summary>
+    </key>
+    <key name="spacing" type="d">
+      <range min="0.7" max="1.6"/>
+      <default>1.0</default>
+      <summary>Space between bulbs</summary>
+    </key>
+    <key name="curvature" type="d">
+      <range min="0.0" max="2.0"/>
+      <default>1.0</default>
+      <summary>Wire curve</summary>
+      <description>How much the wire droops between the hooks: 0 is pulled tight.</description>
     </key>
     <key name="pause-on-battery" type="b">
       <default>false</default>
