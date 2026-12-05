@@ -13,6 +13,7 @@
     <value nick="bulbs" value="0"/>
     <value nick="fairy" value="1"/>
     <value nick="meteor" value="2"/>
+    <value nick="icicle" value="3"/>
   </enum>
 
   <enum id="org.gnome.shell.extensions.pisca-pisca.Palette">
@@ -53,7 +54,7 @@
     <key name="model" enum="org.gnome.shell.extensions.pisca-pisca.Model">
       <default>'bulbs'</default>
       <summary>Kind of string lights</summary>
-      <description>Mini bulbs; fairy lights, tiny LEDs on a thin copper wire; or a meteor shower, clear tubes where the light runs down like rain.</description>
+      <description>Mini bulbs; fairy lights, tiny LEDs on a thin copper wire; icicle lights, short strands of LEDs hanging like icicles; or a meteor shower, clear tubes where the light runs down like rain.</description>
     </key>
     <key name="palette" enum="org.gnome.shell.extensions.pisca-pisca.Palette">
       <default>'classic'</default>

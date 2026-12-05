@@ -333,7 +333,7 @@ class DockStrand {
 
         const sag = SAG * curvature * s;
         // Tubes stand up on a dock at the bottom, but hang beside one at a side.
-        const reach = vertical ? Bulb.BULB_LENGTH : reachOf(model);
+        const reach = vertical && model === 'meteor' ? Bulb.BULB_LENGTH : reachOf(model);
         const depth = Math.ceil(pad + sag * 1.25 + reach * s + pad);
         const along = (vertical ? height : width) + 2 * pad;
         // The hook line: `pad` in from the side the lights hang away from.
@@ -462,6 +462,8 @@ class DockStrand {
             spacing: SPACING * g.spacing * s,
             centered: true,
             ends: g.model === 'meteor',
+            // Icicles in the gaps only reach as far as the bulbs would.
+            room: Bulb.BULB_LENGTH * s,
             colors: g.colors,
             outward: g.model === 'meteor' ? out : along,
             droop: vertical ? 0 : DROOP,

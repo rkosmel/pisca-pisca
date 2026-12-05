@@ -18,6 +18,7 @@ import St from 'gi://St';
 
 import * as Bulb from './bulb.js';
 import * as Fairy from './fairy.js';
+import * as Icicle from './icicle.js';
 import * as Meteor from './meteor.js';
 import {hexToRgb} from './palette.js';
 
@@ -133,11 +134,36 @@ function sampleAt({pts}, at) {
 /**
  * How far the lights reach from the wire.
  *
- * @param {string} model - 'bulbs', 'fairy' or 'meteor'
+ * @param {string} model - 'bulbs', 'fairy', 'icicle' or 'meteor'
  * @returns {number} pixels at size 1
  */
 export function reachOf(model) {
-    return model === 'meteor' ? Meteor.REACH : Bulb.BULB_LENGTH;
+    switch (model) {
+    case 'meteor':
+        return Meteor.REACH;
+    case 'icicle':
+        return Icicle.REACH;
+    default:
+        return Bulb.BULB_LENGTH;
+    }
+}
+
+/**
+ * Which way lights hang from a point of the wire.
+ *
+ * @param {object} p - point on the wire, with its direction
+ * @param {{x: number, y: number}} outward - side of the wire they hang to
+ * @param {number} droop - 0..1, how much they lean towards the floor
+ * @returns {{x: number, y: number}} direction (not of length 1)
+ */
+function hangDirection(p, outward, droop) {
+    let x = -p.ty;
+    let y = p.tx;
+    if (x * outward.x + y * outward.y < 0) {
+        x = -x;
+        y = -y;
+    }
+    return {x: x - x * droop, y: y + (1 - y) * droop};
 }
 
 /**
@@ -180,16 +206,19 @@ export class Garland {
      * @param {{x: number, y: number}} p.outward - side of the wire the bulbs hang to
      * @param {number} [p.droop] - 0..1, how much the bulbs lean towards the floor
      * @param {function(): number} p.random - seeded random numbers
-     * @param {string} [p.model] - 'bulbs' (mini bulbs), 'fairy' (fairy lights) or 'meteor' (meteor shower)
+     * @param {string} [p.model] - 'bulbs' (mini bulbs), 'fairy' (fairy lights),
+     *   'icicle' (icicle lights) or 'meteor' (meteor shower)
      * @param {boolean} [p.ends] - one light at the end of each piece instead (tubes round a wrapped dock)
+     * @param {number} [p.room] - how far from the wire icicles may reach
      */
     constructor({
         width, height, segments, runs = [segments], scale, spacing, offset = 0, centered = false,
-        colors, outward, droop = 0, random, model = 'bulbs', ends = false,
+        colors, outward, droop = 0, random, model = 'bulbs', ends = false, room = Infinity,
     }) {
         this._scale = scale;
         this._model = model;
         this._rain = null;
+        this._strands = []; // icicles
         this._runs = runs.filter(run => run?.length > 0);
         this._polys = this._runs.map(run => flatten(run));
         this._width = width;
@@ -203,11 +232,13 @@ export class Garland {
         this._base.connect('repaint', area => this._paintBase(area));
         this.actor.add_child(this._base);
 
-        const look = {rgbs: colors.map(hexToRgb), outward, droop, random};
+        const look = {rgbs: colors.map(hexToRgb), outward, droop, random, room};
         const total = this._polys.reduce((sum, poly) => sum + poly.total, 0) || 1;
         let pitch = spacing;
         if (model === 'fairy')
             pitch *= Fairy.SPACING;
+        if (model === 'icicle')
+            pitch *= Icicle.SPACING;
         if (model === 'meteor') {
             pitch *= Meteor.SPACING;
             look.length = this._tubeLength(ends);
@@ -216,10 +247,8 @@ export class Garland {
         let before = 0;
         for (const poly of this._polys) {
             const stops = ends ? [poly.total] : bulbStops(poly.total, pitch, offset, centered);
-            for (const at of stops) {
-                if (this._addLight(sampleAt(poly, at), index, (before + at) / total, look))
-                    index++;
-            }
+            for (const at of stops)
+                index += this._addLights(sampleAt(poly, at), index, (before + at) / total, look);
             before += poly.total;
         }
         if (model === 'meteor')
@@ -236,12 +265,62 @@ export class Garland {
         });
     }
 
-    /** Puts a light at point p of the wire; false if there is no room for it. */
-    _addLight(p, index, pos, look) {
-        if (this._model === 'meteor')
-            return this._addTube(p, index, pos, look);
-        this._addBulb(p, index, pos, look);
-        return true;
+    /**
+     * Hangs what goes at point p of the wire: a bulb, a tube, a strand...
+     *
+     * @param {object} p - point on the wire, with its direction
+     * @param {number} index - number of the first light, along the whole string
+     * @param {number} pos - 0..1, how far along the whole string
+     * @param {object} look - colors, outward, droop, random, room and the tubes' length
+     * @returns {number} how many lights went there
+     */
+    _addLights(p, index, pos, look) {
+        switch (this._model) {
+        case 'meteor':
+            return this._addTube(p, index, pos, look) ? 1 : 0;
+        case 'icicle':
+            return this._addIcicle(p, index, pos, look);
+        default:
+            this._addBulb(p, index, pos, look);
+            return 1;
+        }
+    }
+
+    /**
+     * A strand of LEDs, its length taken in turn from a pattern. Under a
+     * wire it hangs straight down; off a dock at a side of the screen it
+     * leans out, like the bulbs.
+     *
+     * @param {object} p - point on the wire, with its direction
+     * @param {number} index - number of its first LED, along the whole string
+     * @param {number} pos - 0..1, how far along the whole string
+     * @param {object} look - colors, outward, droop, random and room
+     * @returns {number} how many LEDs it has
+     */
+    _addIcicle(p, index, pos, {rgbs, outward, droop, random, room}) {
+        const s = this._scale;
+        const d = hangDirection(p, outward, outward.y > 0.5 ? 1 : droop);
+        const k = Math.hypot(d.x, d.y) || 1;
+        const pattern = Icicle.LENGTHS[this._strands.length % Icicle.LENGTHS.length];
+        const fits = Math.floor((room / s - Icicle.FIRST) / Icicle.PITCH) + 1;
+        const count = Math.min(pattern, fits);
+        if (count < 1)
+            return 0;
+        for (let i = 0; i < count; i++) {
+            const along = (Icicle.FIRST + i * Icicle.PITCH) * s;
+            this._bulbs.push({
+                index: index + i,
+                pos,
+                x: p.x + d.x / k * along,
+                y: p.y + d.y / k * along,
+                angle: 0,
+                rgb: rgbs[(index + i) % rgbs.length],
+                seed: random(),
+            });
+        }
+        const end = this._bulbs[this._bulbs.length - 1];
+        this._strands.push({x0: p.x, y0: p.y, x1: end.x, y1: end.y});
+        return count;
     }
 
     /**
@@ -306,22 +385,15 @@ export class Garland {
      * @param {object} look - colors, outward, droop, random
      */
     _addBulb(p, index, pos, {rgbs, outward, droop, random}) {
-        let nx = -p.ty;
-        let ny = p.tx;
-        if (nx * outward.x + ny * outward.y < 0) {
-            nx = -nx;
-            ny = -ny;
-        }
-        nx -= nx * droop;
-        ny += (1 - ny) * droop;
+        const d = hangDirection(p, outward, droop);
         this._bulbs.push({
             index,
             pos,
             x: p.x,
             y: p.y,
-            // Rotation that turns "pointing down" into (nx, ny), plus the
-            // few degrees of mess of lights hung by hand.
-            angle: Math.atan2(-nx, ny) + (random() - 0.5) * 0.34,
+            // Rotation that turns "pointing down" into d, plus the few
+            // degrees of mess of lights hung by hand.
+            angle: Math.atan2(-d.x, d.y) + (random() - 0.5) * 0.34,
             rgb: rgbs[index % rgbs.length],
             seed: random(),
         });
@@ -405,7 +477,7 @@ export class Garland {
         for (const bulb of bulbs) {
             cr.save();
             cr.translate(bulb.x, bulb.y);
-            if (this._model === 'fairy') {
+            if (this._model === 'fairy' || this._model === 'icicle') {
                 Fairy.drawLit(cr, s, bulb.rgb);
             } else if (this._model === 'meteor') {
                 Meteor.drawLit(cr, s, bulb.rgb, bulb.length);
@@ -436,12 +508,14 @@ export class Garland {
             this._paintCopperWire(cr, s);
         else
             this._paintTwistedWire(cr, s);
+        if (this._strands.length > 0)
+            Icicle.drawStrands(cr, s, this._strands);
 
         // The lights while off. The lit sprites go on top of these.
         for (const bulb of this._bulbs) {
             cr.save();
             cr.translate(bulb.x, bulb.y);
-            if (this._model === 'fairy') {
+            if (this._model === 'fairy' || this._model === 'icicle') {
                 Fairy.drawUnlit(cr, s, bulb.rgb);
             } else if (this._model === 'meteor') {
                 Meteor.drawTube(cr, s, bulb);
