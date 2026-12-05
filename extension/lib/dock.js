@@ -23,7 +23,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Bulb from './bulb.js';
-import {Garland, hangWire, sagSegment, seededRandom} from './garland.js';
+import {Garland, hangWire, reachOf, sagSegment, seededRandom} from './garland.js';
+import * as Meteor from './meteor.js';
 import {PALETTES} from './palette.js';
 
 const DOCK_NAME = 'dashtodockContainer';
@@ -318,17 +319,22 @@ class DockStrand {
         const {model, palette, bulbSize, spacing, curvature, dockStyle} = this._getStyle();
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor * bulbSize;
         const {out, vertical} = SIDES[side];
-        const pad = Math.ceil(Bulb.HALO_R * 1.25 * s);
+        const wrapped = dockStyle !== 'edge';
+        // Round a wrapped dock, the tubes of a meteor shower hang (or stand)
+        // just off its outer side: they need room all around.
+        const room = wrapped && model === 'meteor' ? Meteor.REACH + Meteor.GLOW : 0;
+        const pad = Math.ceil(Math.max(Bulb.HALO_R * 1.25, room) * s);
         const g = {
-            s, pad, model, palette, spacing, curvature, out, vertical, width, height,
-            wrapped: dockStyle !== 'edge',
+            s, pad, model, palette, spacing, curvature, out, vertical, width, height, wrapped,
             colors: PALETTES[palette] ?? PALETTES.classic,
         };
         if (g.wrapped)
             return g;
 
         const sag = SAG * curvature * s;
-        const depth = Math.ceil(pad + sag * 1.25 + Bulb.BULB_LENGTH * s + pad);
+        // Tubes stand up on a dock at the bottom, but hang beside one at a side.
+        const reach = vertical ? Bulb.BULB_LENGTH : reachOf(model);
+        const depth = Math.ceil(pad + sag * 1.25 + reach * s + pad);
         const along = (vertical ? height : width) + 2 * pad;
         // The hook line: `pad` in from the side the lights hang away from.
         const hook = out.x + out.y > 0 ? pad : depth - pad;
@@ -400,7 +406,9 @@ class DockStrand {
      * Round and round: each crossing goes in front of the dock from the
      * screen's edge to the dock's outer side, a little downhill. There the
      * wire bows round the outer side, where it shows, and goes back behind
-     * the dock to the screen's edge, at the next gap.
+     * the dock to the screen's edge, at the next gap. The tubes of a meteor
+     * shower can't hang in the gaps: one hangs off the outer side at the end
+     * of each crossing.
      */
     _buildWrapped(g, anchors, random) {
         if (anchors.length === 0)
@@ -453,8 +461,9 @@ class DockStrand {
             scale: s,
             spacing: SPACING * g.spacing * s,
             centered: true,
+            ends: g.model === 'meteor',
             colors: g.colors,
-            outward: along,
+            outward: g.model === 'meteor' ? out : along,
             droop: vertical ? 0 : DROOP,
             random,
             model: g.model,

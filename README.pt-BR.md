@@ -9,7 +9,7 @@ Pisca-pisca de Natal para o GNOME Shell. Um cordão de luzinhas fica pendurado s
 ## O que ele faz
 
 - **Barra superior e dock.** Um cordão sob a barra superior e outro na Ubuntu Dock: enrolado entre os ícones ou na borda. A dock pode estar à esquerda, embaixo ou à direita, e cada monitor com dock ganha o seu cordão.
-- **Dois modelos:** lâmpadas, ou fio de fada (pontinhos de LED num fio fino de cobre).
+- **Três modelos:** lâmpadas, fio de fada (pontinhos de LED num fio fino de cobre) ou chuva de meteoros (tubos transparentes em que a luz escorre, como chuva).
 - **Efeitos** como os de um controlador de verdade: Alternado, Ondas, Sequencial, Cintilante, Combinação (um de cada vez) e Fixo.
 - **Cores:** Clássico, Festa e Gelo, ou uma cor só: Branco quente, Dourado ou Branco frio.
 - **Do seu jeito:** velocidade, brilho, tamanho das lâmpadas, espaço entre elas e o quanto o fio cai.

@@ -80,6 +80,7 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         look.add(comboRow(settings, 'model', _('Model'), [
             ['bulbs', _('Bulbs')],
             ['fairy', _('Fairy lights')],
+            ['meteor', _('Meteor shower')],
         ]));
         look.add(comboRow(settings, 'mode', _('Effect'), [
             ['slow-glow', _('Alternating')],

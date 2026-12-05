@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pisca-pisca\n"
 "Report-Msgid-Bugs-To: https://github.com/rkosmel/pisca-pisca/issues\n"
-"POT-Creation-Date: 2026-12-04 23:25-0300\n"
+"POT-Creation-Date: 2026-12-05 00:41-0300\n"
 "PO-Revision-Date: 2026-12-04 15:06-0300\n"
 "Last-Translator: Pisca-Pisca\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -75,95 +75,99 @@ msgstr "Lâmpadas"
 msgid "Fairy lights"
 msgstr "Fio de fada"
 
-#: extension/prefs.js:84
+#: extension/prefs.js:83
+msgid "Meteor shower"
+msgstr "Chuva de meteoros"
+
+#: extension/prefs.js:85
 msgid "Effect"
 msgstr "Efeito"
 
-#: extension/prefs.js:85 extension/lib/quickToggle.js:20
+#: extension/prefs.js:86 extension/lib/quickToggle.js:20
 msgid "Alternating"
 msgstr "Alternado"
 
-#: extension/prefs.js:86 extension/lib/quickToggle.js:21
+#: extension/prefs.js:87 extension/lib/quickToggle.js:21
 msgid "Waves"
 msgstr "Ondas"
 
-#: extension/prefs.js:87 extension/lib/quickToggle.js:22
+#: extension/prefs.js:88 extension/lib/quickToggle.js:22
 msgid "Chase"
 msgstr "Sequencial"
 
-#: extension/prefs.js:88 extension/lib/quickToggle.js:23
+#: extension/prefs.js:89 extension/lib/quickToggle.js:23
 msgid "Twinkle"
 msgstr "Cintilante"
 
-#: extension/prefs.js:89 extension/lib/quickToggle.js:24
+#: extension/prefs.js:90 extension/lib/quickToggle.js:24
 msgid "Combination"
 msgstr "Combinação"
 
-#: extension/prefs.js:90 extension/lib/quickToggle.js:25
+#: extension/prefs.js:91 extension/lib/quickToggle.js:25
 msgid "Steady"
 msgstr "Fixo"
 
-#: extension/prefs.js:92
+#: extension/prefs.js:93
 msgid "Colors"
 msgstr "Cores"
 
-#: extension/prefs.js:93
+#: extension/prefs.js:94
 msgid "Classic"
 msgstr "Clássico"
 
-#: extension/prefs.js:94
+#: extension/prefs.js:95
 msgid "Party"
 msgstr "Festa"
 
-#: extension/prefs.js:95
+#: extension/prefs.js:96
 msgid "Ice"
 msgstr "Gelo"
 
-#: extension/prefs.js:96
+#: extension/prefs.js:97
 msgid "Warm white"
 msgstr "Branco quente"
 
-#: extension/prefs.js:97
+#: extension/prefs.js:98
 msgid "Gold"
 msgstr "Dourado"
 
-#: extension/prefs.js:98
+#: extension/prefs.js:99
 msgid "Cool white"
 msgstr "Branco frio"
 
-#: extension/prefs.js:100
+#: extension/prefs.js:101
 msgid "Speed"
 msgstr "Velocidade"
 
-#: extension/prefs.js:101
+#: extension/prefs.js:102
 msgid "Brightness"
 msgstr "Brilho"
 
-#: extension/prefs.js:102
+#: extension/prefs.js:103
 msgid "Bulb size"
 msgstr "Tamanho das lâmpadas"
 
-#: extension/prefs.js:103
+#: extension/prefs.js:104
 msgid "Space between bulbs"
 msgstr "Espaço entre as lâmpadas"
 
-#: extension/prefs.js:104
+#: extension/prefs.js:105
 msgid "Wire curve"
 msgstr "Curva do fio"
 
-#: extension/prefs.js:104
+#: extension/prefs.js:105
 msgid "0 is pulled tight"
 msgstr "0 é o fio esticado"
 
-#: extension/prefs.js:107
+#: extension/prefs.js:108
 msgid "Surprises"
 msgstr "Surpresas"
 
-#: extension/prefs.js:108
+#: extension/prefs.js:109
 msgid "Midnight countdown"
 msgstr "Contagem à meia-noite"
 
-#: extension/prefs.js:109
+#: extension/prefs.js:110
 msgid ""
 "On Christmas Eve and New Year’s Eve the string fills up in the last ten "
 "seconds, then celebrates (in gold for the New Year)"
@@ -171,25 +175,25 @@ msgstr ""
 "Na véspera de Natal e no Réveillon, o cordão vai acendendo nos últimos dez "
 "segundos e depois comemora (em dourado no Ano-Novo)"
 
-#: extension/prefs.js:110
+#: extension/prefs.js:111
 msgid "Blink for notifications"
 msgstr "Piscar com notificações"
 
-#: extension/prefs.js:111
+#: extension/prefs.js:112
 msgid "Two quick blinks when a notification pops up. Not in Do Not Disturb"
 msgstr ""
 "Duas piscadas rápidas quando chega uma notificação, menos no modo Não "
 "perturbe"
 
-#: extension/prefs.js:114
+#: extension/prefs.js:115
 msgid "Battery"
 msgstr "Bateria"
 
-#: extension/prefs.js:115
+#: extension/prefs.js:116
 msgid "Pause on battery"
 msgstr "Pausar na bateria"
 
-#: extension/prefs.js:116
+#: extension/prefs.js:117
 msgid "Keep the lights on, but stop blinking while unplugged"
 msgstr "As luzes continuam acesas, mas param de piscar fora da tomada"
 

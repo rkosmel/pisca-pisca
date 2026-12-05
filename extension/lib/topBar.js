@@ -11,7 +11,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Bulb from './bulb.js';
-import {Garland, hangWire, seededRandom} from './garland.js';
+import {Garland, hangWire, reachOf, seededRandom} from './garland.js';
 import {PALETTES} from './palette.js';
 
 const SPAN = 150; // average distance between two hooks
@@ -82,7 +82,7 @@ export class TopBarLights {
         const pad = Math.ceil(Bulb.HALO_R * 1.25 * s);
         const hookY = height - HOOK_INSET * s;
         const top = Math.floor(hookY - pad);
-        const bottom = Math.ceil(hookY + sag * 1.25 + Bulb.BULB_LENGTH * s + pad);
+        const bottom = Math.ceil(hookY + sag * 1.25 + reachOf(model) * s + pad);
         const segments = hangWire({
             from: {x: -10 * s, y: hookY - top},
             to: {x: width + 10 * s, y: hookY - top},

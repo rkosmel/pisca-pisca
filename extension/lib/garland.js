@@ -9,7 +9,8 @@
 // single texture. The lit glass and halos go on top, in one layer per
 // "channel" (bulbs that always shine together). Animating only changes the
 // layers' opacity, which the compositor blends on the GPU without redrawing
-// anything.
+// anything. A meteor shower adds a small sprite per tube, the light running
+// down it, that the clock only moves.
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
@@ -17,6 +18,7 @@ import St from 'gi://St';
 
 import * as Bulb from './bulb.js';
 import * as Fairy from './fairy.js';
+import * as Meteor from './meteor.js';
 import {hexToRgb} from './palette.js';
 
 /**
@@ -129,6 +131,16 @@ function sampleAt({pts}, at) {
 }
 
 /**
+ * How far the lights reach from the wire.
+ *
+ * @param {string} model - 'bulbs', 'fairy' or 'meteor'
+ * @returns {number} pixels at size 1
+ */
+export function reachOf(model) {
+    return model === 'meteor' ? Meteor.REACH : Bulb.BULB_LENGTH;
+}
+
+/**
  * Where the bulbs go along a piece of wire.
  *
  * @param {number} length - length of the piece
@@ -168,14 +180,16 @@ export class Garland {
      * @param {{x: number, y: number}} p.outward - side of the wire the bulbs hang to
      * @param {number} [p.droop] - 0..1, how much the bulbs lean towards the floor
      * @param {function(): number} p.random - seeded random numbers
-     * @param {string} [p.model] - 'bulbs' (mini bulbs) or 'fairy' (fairy lights)
+     * @param {string} [p.model] - 'bulbs' (mini bulbs), 'fairy' (fairy lights) or 'meteor' (meteor shower)
+     * @param {boolean} [p.ends] - one light at the end of each piece instead (tubes round a wrapped dock)
      */
     constructor({
         width, height, segments, runs = [segments], scale, spacing, offset = 0, centered = false,
-        colors, outward, droop = 0, random, model = 'bulbs',
+        colors, outward, droop = 0, random, model = 'bulbs', ends = false,
     }) {
         this._scale = scale;
-        this._fairy = model === 'fairy';
+        this._model = model;
+        this._rain = null;
         this._runs = runs.filter(run => run?.length > 0);
         this._polys = this._runs.map(run => flatten(run));
         this._width = width;
@@ -189,18 +203,27 @@ export class Garland {
         this._base.connect('repaint', area => this._paintBase(area));
         this.actor.add_child(this._base);
 
-        const rgbs = colors.map(hexToRgb);
+        const look = {rgbs: colors.map(hexToRgb), outward, droop, random};
         const total = this._polys.reduce((sum, poly) => sum + poly.total, 0) || 1;
-        const pitch = this._fairy ? spacing * Fairy.SPACING : spacing;
+        let pitch = spacing;
+        if (model === 'fairy')
+            pitch *= Fairy.SPACING;
+        if (model === 'meteor') {
+            pitch *= Meteor.SPACING;
+            look.length = this._tubeLength(ends);
+        }
         let index = 0;
         let before = 0;
         for (const poly of this._polys) {
-            for (const at of bulbStops(poly.total, pitch, offset, centered)) {
-                this._addBulb(sampleAt(poly, at), index, (before + at) / total, {rgbs, outward, droop, random});
-                index++;
+            const stops = ends ? [poly.total] : bulbStops(poly.total, pitch, offset, centered);
+            for (const at of stops) {
+                if (this._addLight(sampleAt(poly, at), index, (before + at) / total, look))
+                    index++;
             }
             before += poly.total;
         }
+        if (model === 'meteor')
+            this._rain = new Meteor.Rain(this.actor, this._bulbs, scale);
 
         this.actor.connect('notify::mapped', () => this.onVisibilityChanged?.());
         // When the shell shuts down it destroys its whole UI, ours included,
@@ -209,7 +232,71 @@ export class Garland {
         this.actor.connect('destroy', () => {
             this._destroyed = true;
             this._layers = [];
+            this._rain = null;
         });
+    }
+
+    /** Puts a light at point p of the wire; false if there is no room for it. */
+    _addLight(p, index, pos, look) {
+        if (this._model === 'meteor')
+            return this._addTube(p, index, pos, look);
+        this._addBulb(p, index, pos, look);
+        return true;
+    }
+
+    /**
+     * Tubes are rigid: they hang straight down from the wire (or stand
+     * straight up on it, on a dock at the bottom of the screen), beside it
+     * where the wire runs up and down.
+     *
+     * @param {object} p - point on the wire
+     * @param {number} index - light number along the whole string
+     * @param {number} pos - 0..1, how far along the whole string
+     * @param {object} look - colors, outward, random and the tubes' length
+     * @returns {boolean} whether the tube fits
+     */
+    _addTube(p, index, pos, {rgbs, outward, random, length}) {
+        const s = this._scale;
+        const up = outward.y < -0.5;
+        const side = Math.abs(outward.x) > 0.5 ? Math.sign(outward.x) : 0;
+        const x = p.x + side * Meteor.ASIDE * s;
+        const y = up ? p.y - Meteor.LEAD * s - length : p.y + Meteor.LEAD * s;
+        const half = Meteor.HALF_WIDTH * s;
+        if (x - half < 0 || x + half > this._width || y < 0 || y + length > this._height)
+            return false;
+        this._bulbs.push({
+            index,
+            pos,
+            x,
+            y,
+            angle: 0,
+            rgb: rgbs[index % rgbs.length],
+            seed: random(),
+            length,
+            up,
+            wire: {x: p.x - x, y: p.y - y},
+            drop: random(),
+            pause: random(),
+        });
+        return true;
+    }
+
+    /**
+     * Tubes one under the other (round a dock at a side of the screen) get
+     * shorter when they hang close together.
+     *
+     * @param {boolean} ends - whether the tubes go at the ends of the pieces
+     * @returns {number} length of the tubes
+     */
+    _tubeLength(ends) {
+        const s = this._scale;
+        let length = Meteor.LENGTH * s;
+        if (ends) {
+            const tips = this._polys.map(({pts}) => pts[pts.length - 1]);
+            for (let i = 1; i < tips.length; i++)
+                length = Math.min(length, Math.hypot(tips[i].x - tips[i - 1].x, tips[i].y - tips[i - 1].y) * 0.6);
+        }
+        return Math.max(length, 10 * s);
     }
 
     /**
@@ -261,8 +348,10 @@ export class Garland {
         this._layers = [];
 
         const groups = Array.from({length: count}, () => []);
-        for (const bulb of this._bulbs)
-            groups[channelOf(bulb) % count].push(bulb);
+        for (const bulb of this._bulbs) {
+            bulb.channel = channelOf(bulb) % count;
+            groups[bulb.channel].push(bulb);
+        }
         for (const bulbs of groups) {
             const actor = new St.DrawingArea({
                 width: this._width,
@@ -283,16 +372,22 @@ export class Garland {
      * Sets how lit each channel is.
      *
      * @param {number[]} levels - 0 (off) to 1 (fully lit), one per channel
+     * @param {object} [rain] - for a meteor shower
+     * @param {number} rain.time - clock of the light running down, in seconds
+     * @param {number} rain.motion - 0..1: how much of the light runs down,
+     *   instead of standing still in the whole tube
      */
-    applyLevels(levels) {
+    applyLevels(levels, {time = 0, motion = 0} = {}) {
+        const still = this._rain ? 1 - motion : 1;
         this._layers.forEach((layer, c) => {
-            let o = Math.round(255 * (levels[c] ?? 0));
+            let o = Math.round(255 * (levels[c] ?? 0) * still);
             o = o < 0 ? 0 : o > 255 ? 255 : o;
             if (o !== layer.opacity) {
                 layer.opacity = o;
                 layer.actor.opacity = o;
             }
         });
+        this._rain?.update(levels, time, motion);
     }
 
     destroy() {
@@ -301,6 +396,7 @@ export class Garland {
             this.actor.destroy();
         this._layers = [];
         this._bulbs = [];
+        this._rain = null;
     }
 
     _paintGlows(area, bulbs) {
@@ -309,8 +405,10 @@ export class Garland {
         for (const bulb of bulbs) {
             cr.save();
             cr.translate(bulb.x, bulb.y);
-            if (this._fairy) {
+            if (this._model === 'fairy') {
                 Fairy.drawLit(cr, s, bulb.rgb);
+            } else if (this._model === 'meteor') {
+                Meteor.drawLit(cr, s, bulb.rgb, bulb.length);
             } else {
                 cr.rotate(bulb.angle);
                 Bulb.drawLitBulb(cr, s, bulb.rgb);
@@ -334,7 +432,7 @@ export class Garland {
         const s = this._scale;
         cr.setLineCap(Cairo.LineCap.ROUND);
         cr.setLineJoin(Cairo.LineJoin.ROUND);
-        if (this._fairy)
+        if (this._model === 'fairy')
             this._paintCopperWire(cr, s);
         else
             this._paintTwistedWire(cr, s);
@@ -343,8 +441,10 @@ export class Garland {
         for (const bulb of this._bulbs) {
             cr.save();
             cr.translate(bulb.x, bulb.y);
-            if (this._fairy) {
+            if (this._model === 'fairy') {
                 Fairy.drawUnlit(cr, s, bulb.rgb);
+            } else if (this._model === 'meteor') {
+                Meteor.drawTube(cr, s, bulb);
             } else {
                 cr.rotate(bulb.angle);
                 Bulb.drawShadow(cr, s);

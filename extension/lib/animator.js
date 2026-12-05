@@ -301,9 +301,15 @@ export class Animator {
             garland.setChannels(layout.channels, layout.channelOf);
     }
 
-    _applyLevels(levels) {
+    /**
+     * @param {number[]} levels - one per channel
+     * @param {number} motion - 0..1, how much of the light runs down the
+     *   tubes of a meteor shower instead of standing still in them
+     */
+    _applyLevels(levels, motion) {
+        const rain = {time: this._time, motion};
         for (const garland of this._garlands)
-            garland.applyLevels(levels);
+            garland.applyLevels(levels, rain);
     }
 
     _sync() {
@@ -313,7 +319,7 @@ export class Animator {
             // Steady, paused or hidden: every bulb on, and no timer at all.
             if (this._mode === 'steady' || !this._layout)
                 this._useLayout(EFFECTS.steady);
-            this._applyLevels(new Array(this._layout.channels).fill(this._brightness));
+            this._applyLevels(new Array(this._layout.channels).fill(this._brightness), 0);
             return;
         }
 
@@ -358,6 +364,14 @@ export class Animator {
         this._useLayout(combination ? SHARED_LAYOUT : effect);
         const ping = (now - this._pingStart) / 1e6;
         const blend = (now - this._blendStart) / 1e6;
+        // In a meteor shower the light runs down the tubes, except in a
+        // show and in the steady effect, where whole tubes light up so the
+        // countdown and the blinks read well. It eases back after them.
+        let motion = moment.show || this._mode === 'steady' ? 0 : 1;
+        if (blend < BLEND)
+            motion *= smooth(blend / BLEND);
+        if (ping < PING)
+            motion *= smooth((ping - 0.6) / (PING - 0.6));
         const levels = [];
         for (let c = 0; c < this._layout.channels; c++) {
             let v = effect.level(c % effect.channels, moment.t);
@@ -369,6 +383,6 @@ export class Animator {
                 v = pingLevel(v, ping);
             levels.push(v * this._brightness);
         }
-        this._applyLevels(levels);
+        this._applyLevels(levels, motion);
     }
 }
