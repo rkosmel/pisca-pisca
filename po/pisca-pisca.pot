@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pisca-pisca\n"
 "Report-Msgid-Bugs-To: https://github.com/rkosmel/pisca-pisca/issues\n"
-"POT-Creation-Date: 2026-12-05 01:02-0300\n"
+"POT-Creation-Date: 2026-12-05 01:55-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -185,18 +185,22 @@ msgid "Blink for notifications"
 msgstr ""
 
 #: extension/prefs.js:113
-msgid "Two quick blinks when a notification pops up. Not in Do Not Disturb"
+msgid "Quick blinks when a notification pops up. Not in Do Not Disturb"
 msgstr ""
 
-#: extension/prefs.js:116
+#: extension/prefs.js:114
+msgid "Blinks per notification"
+msgstr ""
+
+#: extension/prefs.js:120
 msgid "Battery"
 msgstr ""
 
-#: extension/prefs.js:117
+#: extension/prefs.js:121
 msgid "Pause on battery"
 msgstr ""
 
-#: extension/prefs.js:118
+#: extension/prefs.js:122
 msgid "Keep the lights on, but stop blinking while unplugged"
 msgstr ""
 

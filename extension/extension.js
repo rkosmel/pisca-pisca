@@ -139,7 +139,7 @@ export default class PiscaPiscaExtension extends Extension {
         this._midnight = this._place(this._midnight, this._settings.get_boolean('midnight-show'),
             () => new Midnight((kind, into) => this._celebrate(kind, MIDNIGHT, into)));
         this._notifications = this._place(this._notifications, this._settings.get_boolean('notification-blink'),
-            () => new NotificationBlink(() => this._animator.ping()));
+            () => new NotificationBlink(() => this._blink()));
     }
 
     /**
@@ -178,6 +178,11 @@ export default class PiscaPiscaExtension extends Extension {
         if (what === 'midnight')
             this._celebrate('new-year', PREVIEW, 0);
         else if (what === 'notification')
-            this._animator.ping();
+            this._blink();
+    }
+
+    /** The blinks for a notification. */
+    _blink() {
+        this._animator.ping(this._settings.get_int('notification-blink-count'));
     }
 }

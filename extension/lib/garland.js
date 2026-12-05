@@ -448,8 +448,9 @@ export class Garland {
      * @param {number} rain.time - clock of the light running down, in seconds
      * @param {number} rain.motion - 0..1: how much of the light runs down,
      *   instead of standing still in the whole tube
+     * @param {number} rain.brightness - the brightness setting
      */
-    applyLevels(levels, {time = 0, motion = 0} = {}) {
+    applyLevels(levels, {time = 0, motion = 0, brightness = 1} = {}) {
         const still = this._rain ? 1 - motion : 1;
         this._layers.forEach((layer, c) => {
             let o = Math.round(255 * (levels[c] ?? 0) * still);
@@ -459,7 +460,7 @@ export class Garland {
                 layer.actor.opacity = o;
             }
         });
-        this._rain?.update(levels, time, motion);
+        this._rain?.update(levels, time, motion, brightness);
     }
 
     destroy() {

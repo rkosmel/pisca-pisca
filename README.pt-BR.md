@@ -14,7 +14,7 @@ Pisca-pisca de Natal para o GNOME Shell. Um cordão de luzinhas fica pendurado s
 - **Cores:** Clássico, Festa e Gelo, ou uma cor só: Branco quente, Dourado ou Branco frio.
 - **Do seu jeito:** velocidade, brilho, tamanho das lâmpadas, espaço entre elas e o quanto o fio cai.
 - **Contagem à meia-noite:** na véspera de Natal e no Réveillon, o cordão vai acendendo nos últimos dez segundos antes da meia-noite e depois comemora por um minuto (em dourado e prata no Ano-Novo).
-- **Piscar com notificações:** duas piscadas rápidas quando chega uma notificação, menos no modo Não perturbe.
+- **Piscar com notificações:** piscadas rápidas quando chega uma notificação (duas, ou até cinco), menos no modo Não perturbe.
 - **Configurações rápidas:** um botão Pisca-Pisca liga e desliga as luzes, troca o efeito e conta os dias até o Natal.
 - **Não atrapalha:** os cliques passam direto pelas luzes.
 - **Poupa a bateria:** as luzes ficam paradas (mas acesas) com a tela bloqueada, quando as animações estão desligadas na Acessibilidade e, se você quiser, fora da tomada. No modo Fixo, nada é redesenhado.

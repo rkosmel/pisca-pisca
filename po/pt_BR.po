@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pisca-pisca\n"
 "Report-Msgid-Bugs-To: https://github.com/rkosmel/pisca-pisca/issues\n"
-"POT-Creation-Date: 2026-12-05 01:02-0300\n"
+"POT-Creation-Date: 2026-12-05 01:55-0300\n"
 "PO-Revision-Date: 2026-12-04 15:06-0300\n"
 "Last-Translator: Pisca-Pisca\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -184,20 +184,22 @@ msgid "Blink for notifications"
 msgstr "Piscar com notificações"
 
 #: extension/prefs.js:113
-msgid "Two quick blinks when a notification pops up. Not in Do Not Disturb"
-msgstr ""
-"Duas piscadas rápidas quando chega uma notificação, menos no modo Não "
-"perturbe"
+msgid "Quick blinks when a notification pops up. Not in Do Not Disturb"
+msgstr "Piscadas rápidas quando chega uma notificação, menos no modo Não perturbe"
 
-#: extension/prefs.js:116
+#: extension/prefs.js:114
+msgid "Blinks per notification"
+msgstr "Piscadas por notificação"
+
+#: extension/prefs.js:120
 msgid "Battery"
 msgstr "Bateria"
 
-#: extension/prefs.js:117
+#: extension/prefs.js:121
 msgid "Pause on battery"
 msgstr "Pausar na bateria"
 
-#: extension/prefs.js:118
+#: extension/prefs.js:122
 msgid "Keep the lights on, but stop blinking while unplugged"
 msgstr "As luzes continuam acesas, mas param de piscar fora da tomada"
 

@@ -110,7 +110,11 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         surprises.add(tryRow(settings, 'midnight-show', 'midnight', _('Midnight countdown'),
             _('On Christmas Eve and New Year’s Eve the string fills up in the last ten seconds, then celebrates (in gold for the New Year)')));
         surprises.add(tryRow(settings, 'notification-blink', 'notification', _('Blink for notifications'),
-            _('Two quick blinks when a notification pops up. Not in Do Not Disturb')));
+            _('Quick blinks when a notification pops up. Not in Do Not Disturb')));
+        const blinks = spinRow(settings, 'notification-blink-count', _('Blinks per notification'), 1, 5, 1);
+        blinks.digits = 0;
+        settings.bind('notification-blink', blinks, 'sensitive', Gio.SettingsBindFlags.GET);
+        surprises.add(blinks);
         page.add(surprises);
 
         const power = new Adw.PreferencesGroup({title: _('Battery')});

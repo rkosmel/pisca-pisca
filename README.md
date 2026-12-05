@@ -16,7 +16,7 @@ Christmas string lights for GNOME Shell. One string hangs under the top bar and 
 - **Colors:** Classic, Party and Ice, or a single color: Warm white, Gold or Cool white.
 - **Your way:** speed, brightness, bulb size, space between the bulbs and how much the wire droops.
 - **Midnight countdown:** on Christmas Eve and New Year's Eve the string fills up in the last ten seconds before midnight, then celebrates for a minute (in gold and silver for the New Year).
-- **Blink for notifications:** two quick blinks when a notification pops up, except in Do Not Disturb.
+- **Blink for notifications:** quick blinks when a notification pops up (two, or as many as five), except in Do Not Disturb.
 - **Quick settings:** a Pisca-Pisca button turns the lights on and off, switches the effect and counts the days until Christmas.
 - **Out of the way:** clicks go right through the lights.
 - **Easy on the battery:** the lights keep still (but stay lit) while the screen is locked, when animations are off in the Accessibility settings and, if you want, while the laptop is unplugged. In Steady mode nothing is redrawn at all.

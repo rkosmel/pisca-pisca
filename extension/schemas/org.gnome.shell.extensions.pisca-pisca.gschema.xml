@@ -99,7 +99,13 @@
     <key name="notification-blink" type="b">
       <default>true</default>
       <summary>Blink for notifications</summary>
-      <description>Two quick blinks when a notification pops up. Not in Do Not Disturb.</description>
+      <description>Quick blinks when a notification pops up. Not in Do Not Disturb.</description>
+    </key>
+    <key name="notification-blink-count" type="i">
+      <range min="1" max="5"/>
+      <default>2</default>
+      <summary>Blinks for a notification</summary>
+      <description>How many quick blinks the lights give when a notification pops up.</description>
     </key>
     <key name="preview" type="s">
       <default>''</default>

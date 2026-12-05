@@ -21,10 +21,13 @@ const CLEAR = [0.82, 0.85, 0.88];
 const TUBE_W = 3.8;
 const CAP = 2.2; // the plastic cap that holds the tube on the wire
 const HOOK = 1.4; // from the wire to the cap
-const HEAD = 5.2; // radius of the bright drop at the front of the light
+const HEAD = 6; // radius of the bright drop at the front of the light
 const TAIL = 0.8; // length of the tail, as a part of the tube
 const FALL = 1.1; // seconds for the light to run down a tube
-const PAUSE = [0.1, 0.7]; // seconds of dark between two drops, at random
+const PAUSE = [0.05, 0.45]; // seconds of dark between two drops, at random
+// The effects make the rain brighter and dimmer, but never put it out: a
+// tube on a dim channel still rains at this part of the brightness.
+const FLOOR = 0.45;
 
 /** Length of a tube. */
 export const LENGTH = 34;
@@ -33,7 +36,7 @@ export const REACH = HOOK + CAP + LENGTH;
 /** How far the light spills around a tube. */
 export const GLOW = 7.5;
 /** Tubes hang further apart than bulbs. */
-export const SPACING = 2.4;
+export const SPACING = 1.7;
 /** Where the wire runs up and down, the tubes hang this far beside it. */
 export const ASIDE = TUBE_W / 2 + 1.8;
 /** From the wire to the top of a hanging tube. */
@@ -53,7 +56,7 @@ function tubePath(cr, w, y0, y1) {
 /** The light spilling around a lit stretch of tube, from y0 to y1. */
 function glowAlong(cr, s, rgb, y0, y1) {
     cr.setLineCap(Cairo.LineCap.ROUND);
-    for (const [k, alpha] of [[2, 0.06], [1.4, 0.09], [0.85, 0.16]]) {
+    for (const [k, alpha] of [[2, 0.08], [1.4, 0.12], [0.85, 0.2]]) {
         cr.setLineWidth(GLOW * k * s);
         cr.setSourceRGBA(...rgb, alpha);
         cr.moveTo(0, y0);
@@ -172,8 +175,9 @@ function drawDrop(cr, s, rgb, tail) {
     litGlass(cr, s, rgb, -tail, TUBE_W / 2 * s);
     const r = HEAD * s;
     const drop = new Cairo.RadialGradient(0, 0, 0, 0, 0, r);
-    drop.addColorStopRGBA(0.0, ...mix(rgb, WHITE, 0.9), 1);
-    drop.addColorStopRGBA(0.3, ...mix(rgb, WHITE, 0.4), 0.85);
+    drop.addColorStopRGBA(0.0, ...mix(rgb, WHITE, 0.92), 1);
+    drop.addColorStopRGBA(0.3, ...mix(rgb, WHITE, 0.45), 0.95);
+    drop.addColorStopRGBA(0.65, ...rgb, 0.3);
     drop.addColorStopRGBA(1.0, ...rgb, 0);
     cr.setSource(drop);
     cr.newPath();
@@ -183,9 +187,9 @@ function drawDrop(cr, s, rgb, tail) {
 
     const fade = new Cairo.LinearGradient(0, -tail, 0, 0);
     fade.addColorStopRGBA(0.0, 0, 0, 0, 0);
-    fade.addColorStopRGBA(0.3, 0, 0, 0, 0.1);
-    fade.addColorStopRGBA(0.65, 0, 0, 0, 0.42);
-    fade.addColorStopRGBA(0.88, 0, 0, 0, 0.8);
+    fade.addColorStopRGBA(0.3, 0, 0, 0, 0.16);
+    fade.addColorStopRGBA(0.65, 0, 0, 0, 0.52);
+    fade.addColorStopRGBA(0.88, 0, 0, 0, 0.88);
     fade.addColorStopRGBA(1.0, 0, 0, 0, 1);
     cr.mask(fade);
 }
@@ -255,10 +259,12 @@ export class Rain {
      * @param {number[]} levels - how lit each channel is
      * @param {number} time - clock of the drops, in seconds
      * @param {number} motion - 0..1, how much of the light runs down
+     * @param {number} brightness - the brightness setting
      */
-    update(levels, time, motion) {
+    update(levels, time, motion, brightness) {
         for (const drop of this._drops) {
-            const level = (levels[drop.tube.channel] ?? 0) * motion;
+            const lit = FLOOR * brightness + (1 - FLOOR) * (levels[drop.tube.channel] ?? 0);
+            const level = lit * motion;
             const k = level > 0.004 ? dropAt(time, drop.period, drop.phase) : -1;
             let opacity = 0;
             if (k >= 0) {

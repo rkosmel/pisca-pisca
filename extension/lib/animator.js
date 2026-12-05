@@ -13,7 +13,7 @@
 // paused, or no garland on screen), so the compositor can stay idle.
 //
 // On top of the effect it can play a show (the midnight countdown) and a
-// quick double blink for a notification.
+// few quick blinks for a notification.
 
 import GLib from 'gi://GLib';
 
@@ -27,7 +27,9 @@ const COMBINATION_FADE = 1.5; // seconds to blend through "all lit"
 // controller box.
 const SHARED_LAYOUT = {channels: 8, channelOf: bulb => bulb.index % 8};
 const BLEND = 1.5; // seconds to settle back into the effect after a show
-const PING = 1.1; // seconds of the double blink for a notification
+const BLINK = 0.42; // seconds from one blink for a notification to the next
+const BLINK_ON = 0.18; // of which the lights are on
+const SETTLE = 0.5; // seconds to settle back into the effect after the blinks
 const EXTRA_FRAME_MS = 50; // the pace of a blink or a blend over a steady string
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -134,21 +136,27 @@ export const EFFECTS = {
 export const MIDNIGHT = [['countdown', 10], ['celebrate', 60]];
 
 /**
- * A notification: two quick blinks of the whole string ("pisca-pisca"),
+ * When the last blink for a notification goes off.
+ *
+ * @param {number} blinks - how many blinks
+ * @returns {number} seconds since the notification
+ */
+const blinksEnd = blinks => (blinks - 1) * BLINK + BLINK_ON;
+
+/**
+ * A notification: a few quick blinks of the whole string ("pisca-pisca"),
  * then back into the effect.
  *
  * @param {number} v - level of the effect
  * @param {number} dt - seconds since the notification
+ * @param {number} blinks - how many blinks
  * @returns {number}
  */
-function pingLevel(v, dt) {
-    if (dt < 0.18)
-        return 1;
-    if (dt < 0.42)
-        return 0.05;
-    if (dt < 0.6)
-        return 1;
-    return 1 + (v - 1) * smooth((dt - 0.6) / (PING - 0.6));
+function pingLevel(v, dt, blinks) {
+    const end = blinksEnd(blinks);
+    if (dt < end)
+        return dt % BLINK < BLINK_ON ? 1 : 0.05;
+    return 1 + (v - 1) * smooth((dt - end) / SETTLE);
 }
 
 /**
@@ -182,6 +190,7 @@ export class Animator {
         this._frameMs = 0;
         this._show = null; // {steps, start} while a show plays
         this._pingStart = -Infinity; // monotonic µs
+        this._pingBlinks = 2;
         this._blendStart = -Infinity; // monotonic µs, when a show ended
     }
 
@@ -217,12 +226,22 @@ export class Animator {
         this._sync();
     }
 
-    /** Two quick blinks, for a notification. Not while paused. */
-    ping() {
+    /**
+     * Quick blinks, for a notification. Not while paused.
+     *
+     * @param {number} [blinks] - how many
+     */
+    ping(blinks = 2) {
         if (this._paused)
             return;
+        this._pingBlinks = blinks;
         this._pingStart = GLib.get_monotonic_time();
         this._sync();
+    }
+
+    /** @returns {number} seconds of the blinks for a notification, settling included */
+    get _pingLength() {
+        return blinksEnd(this._pingBlinks) + SETTLE;
     }
 
     /** @param {object} garland - a Garland */
@@ -278,7 +297,7 @@ export class Animator {
 
     /** Whether a blink or a settling blend is still going. */
     _extra(now) {
-        return now - this._pingStart < PING * 1e6 || now - this._blendStart < BLEND * 1e6;
+        return now - this._pingStart < this._pingLength * 1e6 || now - this._blendStart < BLEND * 1e6;
     }
 
     _shouldRun(now) {
@@ -307,7 +326,7 @@ export class Animator {
      *   tubes of a meteor shower instead of standing still in them
      */
     _applyLevels(levels, motion) {
-        const rain = {time: this._time, motion};
+        const rain = {time: this._time, motion, brightness: this._brightness};
         for (const garland of this._garlands)
             garland.applyLevels(levels, rain);
     }
@@ -370,8 +389,9 @@ export class Animator {
         let motion = moment.show || this._mode === 'steady' ? 0 : 1;
         if (blend < BLEND)
             motion *= smooth(blend / BLEND);
-        if (ping < PING)
-            motion *= smooth((ping - 0.6) / (PING - 0.6));
+        const pinging = ping < this._pingLength;
+        if (pinging)
+            motion *= smooth((ping - blinksEnd(this._pingBlinks)) / SETTLE);
         const levels = [];
         for (let c = 0; c < this._layout.channels; c++) {
             let v = effect.level(c % effect.channels, moment.t);
@@ -379,8 +399,8 @@ export class Animator {
                 v = combinationFade(v, moment.t);
             if (blend < BLEND)
                 v = 1 + (v - 1) * smooth(blend / BLEND);
-            if (ping < PING)
-                v = pingLevel(v, ping);
+            if (pinging)
+                v = pingLevel(v, ping, this._pingBlinks);
             levels.push(v * this._brightness);
         }
         this._applyLevels(levels, motion);

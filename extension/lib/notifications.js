@@ -3,7 +3,7 @@
 // Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
 // and can maintain this code.
 //
-// A quick double blink when a notification pops up. It follows the shell's
+// Quick blinks when a notification pops up. It follows the shell's
 // own rules for banners: nothing in Do Not Disturb, nothing for quiet
 // notifications or apps with banners turned off. Only new notifications
 // blink (a download updating its progress does not blink again), at most
