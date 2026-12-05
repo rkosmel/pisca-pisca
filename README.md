@@ -11,6 +11,7 @@ Christmas string lights for GNOME Shell. One string hangs under the top bar and 
 ## Features
 
 - **Top bar and dock.** One string under the top bar, another on the Ubuntu Dock: wrapped around it between the icons, or along its edge. The dock can be on the left, at the bottom or on the right, and every monitor with a dock gets its own string.
+- **Two kinds of lights:** mini bulbs, or fairy lights (tiny LEDs on a thin copper wire).
 - **Effects**, like a real controller: Alternating, Waves, Chase, Twinkle, Combination (each one in turn) and Steady.
 - **Colors:** Classic, Party and Ice, or a single color: Warm white, Gold or Cool white.
 - **Your way:** speed, brightness, bulb size, space between the bulbs and how much the wire droops.

@@ -23,7 +23,7 @@ const SEED = 2512;
 export class TopBarLights {
     /**
      * @param {object} animator - the shared Animator
-     * @param {function(): object} getStyle - current {palette, bulbSize, spacing, curvature}
+     * @param {function(): object} getStyle - current {model, palette, bulbSize, spacing, curvature}
      */
     constructor(animator, getStyle) {
         this._animator = animator;
@@ -73,7 +73,7 @@ export class TopBarLights {
         if (width <= 0 || height <= 0)
             return;
 
-        const {palette, bulbSize, spacing, curvature} = this._getStyle();
+        const {model, palette, bulbSize, spacing, curvature} = this._getStyle();
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor * bulbSize;
         const random = seededRandom(SEED);
 
@@ -104,6 +104,7 @@ export class TopBarLights {
             colors: PALETTES[palette] ?? PALETTES.classic,
             outward: {x: 0, y: 1},
             random,
+            model,
         });
         this._container.add_child(this._garland.actor);
         this._animator.add(this._garland);

@@ -77,6 +77,10 @@ export default class PiscaPiscaPreferences extends ExtensionPreferences {
         page.add(where);
 
         const look = new Adw.PreferencesGroup({title: _('Lights')});
+        look.add(comboRow(settings, 'model', _('Model'), [
+            ['bulbs', _('Bulbs')],
+            ['fairy', _('Fairy lights')],
+        ]));
         look.add(comboRow(settings, 'mode', _('Effect'), [
             ['slow-glow', _('Alternating')],
             ['waves', _('Waves')],

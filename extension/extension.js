@@ -74,6 +74,7 @@ export default class PiscaPiscaExtension extends Extension {
         case 'brightness':
             this._applyAnimation();
             break;
+        case 'model':
         case 'palette':
         case 'bulb-size':
         case 'spacing':
@@ -101,6 +102,7 @@ export default class PiscaPiscaExtension extends Extension {
 
     _style() {
         return {
+            model: this._settings.get_string('model'),
             palette: this._paletteOverride ?? this._settings.get_string('palette'),
             bulbSize: this._settings.get_double('bulb-size'),
             spacing: this._settings.get_double('spacing'),

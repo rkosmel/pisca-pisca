@@ -16,6 +16,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Bulb from './bulb.js';
+import * as Fairy from './fairy.js';
 import {hexToRgb} from './palette.js';
 
 /**
@@ -167,12 +168,14 @@ export class Garland {
      * @param {{x: number, y: number}} p.outward - side of the wire the bulbs hang to
      * @param {number} [p.droop] - 0..1, how much the bulbs lean towards the floor
      * @param {function(): number} p.random - seeded random numbers
+     * @param {string} [p.model] - 'bulbs' (mini bulbs) or 'fairy' (fairy lights)
      */
     constructor({
         width, height, segments, runs = [segments], scale, spacing, offset = 0, centered = false,
-        colors, outward, droop = 0, random,
+        colors, outward, droop = 0, random, model = 'bulbs',
     }) {
         this._scale = scale;
+        this._fairy = model === 'fairy';
         this._runs = runs.filter(run => run?.length > 0);
         this._polys = this._runs.map(run => flatten(run));
         this._width = width;
@@ -188,10 +191,11 @@ export class Garland {
 
         const rgbs = colors.map(hexToRgb);
         const total = this._polys.reduce((sum, poly) => sum + poly.total, 0) || 1;
+        const pitch = this._fairy ? spacing * Fairy.SPACING : spacing;
         let index = 0;
         let before = 0;
         for (const poly of this._polys) {
-            for (const at of bulbStops(poly.total, spacing, offset, centered)) {
+            for (const at of bulbStops(poly.total, pitch, offset, centered)) {
                 this._addBulb(sampleAt(poly, at), index, (before + at) / total, {rgbs, outward, droop, random});
                 index++;
             }
@@ -305,8 +309,12 @@ export class Garland {
         for (const bulb of bulbs) {
             cr.save();
             cr.translate(bulb.x, bulb.y);
-            cr.rotate(bulb.angle);
-            Bulb.drawLitBulb(cr, s, bulb.rgb);
+            if (this._fairy) {
+                Fairy.drawLit(cr, s, bulb.rgb);
+            } else {
+                cr.rotate(bulb.angle);
+                Bulb.drawLitBulb(cr, s, bulb.rgb);
+            }
             cr.restore();
         }
         cr.$dispose();
@@ -326,14 +334,52 @@ export class Garland {
         const s = this._scale;
         cr.setLineCap(Cairo.LineCap.ROUND);
         cr.setLineJoin(Cairo.LineJoin.ROUND);
+        if (this._fairy)
+            this._paintCopperWire(cr, s);
+        else
+            this._paintTwistedWire(cr, s);
 
+        // The lights while off. The lit sprites go on top of these.
+        for (const bulb of this._bulbs) {
+            cr.save();
+            cr.translate(bulb.x, bulb.y);
+            if (this._fairy) {
+                Fairy.drawUnlit(cr, s, bulb.rgb);
+            } else {
+                cr.rotate(bulb.angle);
+                Bulb.drawShadow(cr, s);
+                Bulb.drawSocket(cr, s);
+                Bulb.drawUnlitGlass(cr, s, bulb.rgb);
+            }
+            cr.restore();
+        }
+        cr.$dispose();
+    }
+
+    /** Thin copper wire, with a highlight along its top. */
+    _paintCopperWire(cr, s) {
+        this._tracePath(cr, 0, 1.0 * s);
+        cr.setSourceRGBA(0, 0, 0, 0.25);
+        cr.setLineWidth(1.6 * s);
+        cr.stroke();
+        this._tracePath(cr, 0, 0);
+        cr.setSourceRGBA(0.62, 0.36, 0.17, 1);
+        cr.setLineWidth(0.9 * s);
+        cr.stroke();
+        this._tracePath(cr, 0, -0.25 * s);
+        cr.setSourceRGBA(0.98, 0.74, 0.5, 0.45);
+        cr.setLineWidth(0.4 * s);
+        cr.stroke();
+    }
+
+    /** Dark green wire, with marks of two strands twisted together. */
+    _paintTwistedWire(cr, s) {
         // Soft shadow under the wire.
         this._tracePath(cr, 0, 1.3 * s);
         cr.setSourceRGBA(0, 0, 0, 0.32);
         cr.setLineWidth(2.8 * s);
         cr.stroke();
 
-        // The wire: dark green, with marks of two strands twisted together.
         this._tracePath(cr, 0, 0);
         cr.setSourceRGBA(0.07, 0.19, 0.09, 1);
         cr.setLineWidth(1.9 * s);
@@ -350,17 +396,5 @@ export class Garland {
             }
         }
         cr.stroke();
-
-        // Sockets and unlit glass. The lit sprites go on top of these.
-        for (const bulb of this._bulbs) {
-            cr.save();
-            cr.translate(bulb.x, bulb.y);
-            cr.rotate(bulb.angle);
-            Bulb.drawShadow(cr, s);
-            Bulb.drawSocket(cr, s);
-            Bulb.drawUnlitGlass(cr, s, bulb.rgb);
-            cr.restore();
-        }
-        cr.$dispose();
     }
 }

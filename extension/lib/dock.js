@@ -315,12 +315,12 @@ class DockStrand {
 
     /** Sizes, style and where the wire runs, for a dock this big. */
     _geometry(side, width, height) {
-        const {palette, bulbSize, spacing, curvature, dockStyle} = this._getStyle();
+        const {model, palette, bulbSize, spacing, curvature, dockStyle} = this._getStyle();
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor * bulbSize;
         const {out, vertical} = SIDES[side];
         const pad = Math.ceil(Bulb.HALO_R * 1.25 * s);
         const g = {
-            s, pad, palette, spacing, curvature, out, vertical, width, height,
+            s, pad, model, palette, spacing, curvature, out, vertical, width, height,
             wrapped: dockStyle !== 'edge',
             colors: PALETTES[palette] ?? PALETTES.classic,
         };
@@ -390,6 +390,7 @@ class DockStrand {
             outward: g.out,
             droop: g.vertical ? DROOP : 0,
             random,
+            model: g.model,
         });
         this._content.add_child(this._garland.actor);
         this._animator.add(this._garland);
@@ -456,6 +457,7 @@ class DockStrand {
             outward: along,
             droop: vertical ? 0 : DROOP,
             random,
+            model: g.model,
         });
         this._content.add_child(this._garland.actor);
         this._animator.add(this._garland);
@@ -470,6 +472,7 @@ class DockStrand {
                 colors: g.colors,
                 outward: along,
                 random,
+                model: g.model,
             });
             this._backContent.add_child(this._backWire.actor);
         }
@@ -494,7 +497,7 @@ class DockStrand {
 export class DockLights {
     /**
      * @param {object} animator - the shared Animator
-     * @param {function(): object} getStyle - current {palette, bulbSize, spacing, curvature, dockStyle}
+     * @param {function(): object} getStyle - current {model, palette, bulbSize, spacing, curvature, dockStyle}
      */
     constructor(animator, getStyle) {
         this._animator = animator;
