@@ -4,7 +4,7 @@ Christmas string lights for GNOME Shell. One string hangs under the top bar and 
 
 **[Leia em português](README.pt-BR.md)**
 
-![Christmas lights under the top bar and around the Ubuntu Dock](docs/pisca-pisca.gif)
+![Christmas lights under the top bar and around the Ubuntu Dock: mini bulbs, fairy lights, icicle lights and a meteor shower, then blinks for a notification and the New Year's countdown](docs/pisca-pisca.gif)
 
 "Pisca-pisca" (blink-blink) is what Brazilians call Christmas string lights.
 

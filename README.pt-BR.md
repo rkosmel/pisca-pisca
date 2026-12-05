@@ -4,7 +4,7 @@ Pisca-pisca de Natal para o GNOME Shell. Um cordão de luzinhas fica pendurado s
 
 **[Read in English](README.md)**
 
-![Luzinhas de Natal sob a barra superior e enroladas na Ubuntu Dock](docs/pisca-pisca.gif)
+![Luzinhas de Natal sob a barra superior e enroladas na Ubuntu Dock: lâmpadas, fio de fada, cascata e chuva de meteoros, depois as piscadas de uma notificação e a contagem do Ano-Novo](docs/pisca-pisca.pt-BR.gif)
 
 ## O que ele faz
 
