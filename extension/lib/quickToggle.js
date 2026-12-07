@@ -43,6 +43,23 @@ function countdown() {
     return ngettext('%d day until Christmas', '%d days until Christmas', days).replace('%d', days);
 }
 
+/** Opens the preferences window, or brings it forward if it's already open. */
+function openPreferences(extension) {
+    // Like the shell's own settings shortcuts: while the menu is open, the
+    // new window can't take the focus.
+    Main.overview.hide();
+    Main.panel.closeQuickSettings();
+    // GNOME won't bring an open preferences window forward: do it here.
+    const open = global.get_window_actors()
+        .map(actor => actor.meta_window)
+        .find(window => window.get_wm_class() === 'org.gnome.Shell.Extensions' &&
+            window.get_title() === extension.metadata.name);
+    if (open)
+        Main.activateWindow(open);
+    else
+        extension.openPreferences();
+}
+
 const LightsToggle = GObject.registerClass(
 class LightsToggle extends QuickMenuToggle {
     constructor(extension, settings) {
@@ -61,7 +78,7 @@ class LightsToggle extends QuickMenuToggle {
         }
         this.menu.addMenuItem(section);
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        const prefs = this.menu.addAction(_('Settings'), () => extension.openPreferences());
+        const prefs = this.menu.addAction(_('Settings'), () => openPreferences(extension));
         // Like the other settings shortcuts: hidden on the lock screen.
         prefs.visible = Main.sessionMode.allowSettings;
         this.menu._settingsActions[extension.uuid] = prefs;
