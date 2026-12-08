@@ -55,6 +55,8 @@ gnome-extensions prefs pisca-pisca@rkosmel.github.io
 
 Fiz o Pisca-Pisca com o [Claude Code](https://claude.com/claude-code): as ideias e as decisões são minhas, e o código foi gerado por IA. Por isso ele está aqui e não no extensions.gnome.org, cujas [regras de revisão](https://gjs.guide/extensions/review-guidelines/review-guidelines.html) não aceitam extensões geradas por IA. Todo arquivo do código traz o aviso que os revisores pedem.
 
+Próximo passo: estudar o código linha por linha, reescrever o que for preciso até eu conseguir manter tudo sozinho e enviar ao extensions.gnome.org até o Natal de 2027.
+
 ## Desenvolvimento
 
 Para gerar o zip a partir do código:

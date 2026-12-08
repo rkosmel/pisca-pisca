@@ -8,5 +8,5 @@
   "url": "https://github.com/rkosmel/pisca-pisca",
   "settings-schema": "org.gnome.shell.extensions.pisca-pisca",
   "gettext-domain": "pisca-pisca",
-  "version-name": "0.1.0"
+  "version-name": "1.0.0"
 }
