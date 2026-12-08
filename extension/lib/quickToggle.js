@@ -38,7 +38,9 @@ function countdown() {
         return _('Merry Christmas!');
     if (days === 1)
         return _('Christmas Eve!');
-    if (days > 358)
+    // From the 26th to New Year's Eve. By date, not by days left: those
+    // depend on whether next year is a leap year.
+    if (now.get_month() === 12 && now.get_day_of_month() > 25)
         return _('Happy holidays!');
     return ngettext('%d day until Christmas', '%d days until Christmas', days).replace('%d', days);
 }
@@ -94,6 +96,9 @@ class LightsToggle extends QuickMenuToggle {
 
     destroy() {
         this._settings.disconnectObject(this);
+        // The shell never destroys a quick toggle's menu: without this, each
+        // disable (every screen lock) would leave one behind.
+        this.menu.destroy();
         super.destroy();
     }
 

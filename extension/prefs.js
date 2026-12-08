@@ -29,7 +29,12 @@ function tryRow(settings, key, preview, title, subtitle) {
     const row = new Adw.ActionRow({title, subtitle});
     const button = new Gtk.Button({label: _('Try it'), valign: Gtk.Align.CENTER});
     button.add_css_class('flat');
-    button.connect('clicked', () => settings.set_string('preview', preview));
+    button.connect('clicked', () => {
+        // Clear what a click with the extension off left behind: writing
+        // the same value again doesn't reach the shell.
+        settings.reset('preview');
+        settings.set_string('preview', preview);
+    });
     const toggle = new Gtk.Switch({valign: Gtk.Align.CENTER});
     settings.bind(key, toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
     settings.bind(key, button, 'sensitive', Gio.SettingsBindFlags.GET);

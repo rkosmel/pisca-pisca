@@ -28,7 +28,12 @@ export class NotificationBlink {
     constructor(onNotification) {
         this._onNotification = onNotification;
         this._last = -Infinity;
-        Main.messageTray.connectObject('source-added', (_tray, source) => this._watch(source), this);
+        Main.messageTray.connectObject(
+            'source-added', (_tray, source) => this._watch(source),
+            // A source can live on after it leaves the tray (an app whose
+            // notifications were turned off): stop listening to it there.
+            'source-removed', (_tray, source) => source.disconnectObject(this),
+            this);
         Main.messageTray.getSources().forEach(source => this._watch(source));
     }
 
